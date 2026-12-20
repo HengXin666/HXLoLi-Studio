@@ -213,8 +213,8 @@ ApplicationWindow {
                                     boundsBehavior: Flickable.StopAtBounds
                                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                                     displaced: Transition { NumberAnimation { properties: "y"; duration: Theme.dur; easing.type: Easing.OutCubic } }
-                                    // 全部歌曲滚到底 (或一屏放得下) 才扫本地歌, 首屏只有博客曲库
-                                    readonly property bool wantsLocal: atYEnd && count > 0 && contentHeight > 0 && tracks.origin === 0 && tracks.group === ""
+                                    // 全部歌曲滚到底 (或一屏放得下) 才扫本地歌, 首屏只有博客曲库; 换页时列表看不见, 那时的 atYEnd 不算
+                                    readonly property bool wantsLocal: win.page === 0 && visible && height > 0 && atYEnd && count > 0 && contentHeight > 0 && tracks.origin === 0 && tracks.group === ""
                                     onWantsLocalChanged: if (wantsLocal) tracks.loadLocal()
                                     delegate: TrackRow {
                                         width: list.width - 12
