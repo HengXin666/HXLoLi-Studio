@@ -18,6 +18,15 @@ find_package(ZLIB REQUIRED)
 find_package(LayerShellQt 6 REQUIRED)
 find_package(KF6StatusNotifierItem 6 REQUIRED)
 
+# HX-UI-Qt: 共用的 HX 组件库与主题令牌 (QML 模块 HxUi, 静态库); 固定 tag, 不跟分支
+# 本地联调: -DFETCHCONTENT_SOURCE_DIR_HXUIQT=<HX-UI-Qt 检出>
+include(FetchContent)
+FetchContent_Declare(HxUiQt
+    GIT_REPOSITORY https://github.com/HengXin666/HX-UI-Qt.git
+    GIT_TAG        v0.3.4
+    GIT_SHALLOW    TRUE)
+FetchContent_MakeAvailable(HxUiQt)
+
 add_library(hxdl_output STATIC
     src/output/output_identity.cpp
     src/output/output_identity.h
@@ -215,6 +224,8 @@ qt_add_qml_module(hxloli-studio
         src/ui/NavPane.qml
         src/ui/SlideToggle.qml
         ${HXDL_WRITER_QML}
+    # 让 qmlcachegen 与 qmllint 认得 import HxUi
+    IMPORT_PATH ${hxuiqt_BINARY_DIR}/qml
 )
 # 图标由 tools/make-icons.py 从博客 logo 生成
 qt_add_resources(hxloli-studio "icons"
@@ -247,6 +258,9 @@ target_link_libraries(hxloli-studio PRIVATE
     Qt6::QuickControls2
     KF6::StatusNotifierItem
 )
+hxui_link(hxloli-studio)
+# HxUi 公开的头文件目录里也有 update/updater.h: 本程序的 src 排在最前, 用的仍是 src/update
+target_include_directories(hxloli-studio BEFORE PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_options(hxloli-studio PRIVATE -Wall -Wextra)
 target_compile_options(hxdl_lyrics PRIVATE -Wall -Wextra)
 # fork 的 fontconfig/freetype/harfbuzz 静态库不导出: Qt 自己用系统的那份, 两边互不串

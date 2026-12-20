@@ -48,7 +48,11 @@ fi
 
 export PATH=$TOOLS:$PATH
 export QMAKE=${QMAKE:-qmake6}
-export QML_SOURCES_PATHS=$ROOT/src/ui
+# HX-UI-Qt 静态链接, 它的 QML import 的 Qt 模块 (Effects, Shapes, QtCore 等) 本程序的 QML 不一定写到: 一起扫, 才会被收进来
+# 源码位置取 CMake 缓存, 用 -DFETCHCONTENT_SOURCE_DIR_HXUIQT 联调本地检出时也对
+HXUI_QML=$(sed -n 's/^HxUiQt_SOURCE_DIR:STATIC=//p' "$BUILD/CMakeCache.txt")/src/qml
+[ -d "$HXUI_QML" ] || { echo "missing HX-UI-Qt QML sources: $HXUI_QML" >&2; exit 1; }
+export QML_SOURCES_PATHS=$ROOT/src/ui:$HXUI_QML
 export EXTRA_PLATFORM_PLUGINS="libqwayland.so;libqxcb.so"
 export EXTRA_QT_MODULES="svg;waylandclient"
 OUTPUT=$BUILD/HXLoLi_Studio-$VERSION-x86_64.AppImage

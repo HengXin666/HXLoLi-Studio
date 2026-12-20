@@ -12,8 +12,8 @@ Item {
     // [等多少毫秒, 然后做什么]
     readonly property var steps: [
         [2000, () => s.win.page = 2],
-        [3000, () => s.win.page = 0],
-        [2000, () => s.win.page = 2],
+        [3000, () => { perfTrace.shot("write"); s.win.page = 0; }],
+        [2000, () => { perfTrace.shot("music"); s.win.page = 2; }],
         [3000, () => s.win.page = 0],
         // 先让本地歌上屏 (旧版启动时已在), 量追加的那一下, 再在同样的长列表上量滚动
         [2000, () => { perfTrace.mark("local", 2500); if (tracks.loadLocal) tracks.loadLocal(); }],
