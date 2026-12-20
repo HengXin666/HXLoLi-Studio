@@ -151,6 +151,8 @@ add_executable(hxloli-studio
     src/mpris/adaptors.h
     src/ui/perf_monitor.cpp
     src/ui/perf_monitor.h
+    src/ui/perf_trace.cpp
+    src/ui/perf_trace.h
     src/ui/cache_info.cpp
     src/ui/cache_info.h
 )
@@ -206,6 +208,7 @@ qt_add_qml_module(hxloli-studio
         src/ui/NewPostDialog.qml
         src/ui/ConfirmDialog.qml
         src/ui/PublishDialog.qml
+        src/ui/PerfScript.qml
         ${HXDL_WRITER_QML}
 )
 # 图标由 tools/make-icons.py 从博客 logo 生成

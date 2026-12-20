@@ -10,6 +10,7 @@
 #include "player/player.h"
 #include "ui/cache_info.h"
 #include "ui/perf_monitor.h"
+#include "ui/perf_trace.h"
 #include "ui/track_model.h"
 #include "update/updater.h"
 #include "write/writer.h"
@@ -52,6 +53,7 @@ App::App(AppOptions opt, QObject *parent) : QObject(parent), opt_(std::move(opt)
         repos << QDir::homePath() + QLatin1String(rel);
     const PlayerPrefs prefs = loadPlayerPrefs();
     lib_ = std::make_unique<Library>(cache, repos, prefs.musicDirs);
+    PerfTrace::instance()->watchLibraryBegin(lib_.get());
     player_ = std::make_unique<Player>(lib_.get());
 
     SessionOptions so;
@@ -87,6 +89,7 @@ App::App(AppOptions opt, QObject *parent) : QObject(parent), opt_(std::move(opt)
     filter_ = std::make_unique<TrackFilter>(model_.get(), lib_.get(), player_.get());
     perf_ = std::make_unique<PerfMonitor>(session_.get());
     cache_ = std::make_unique<CacheInfo>(cache);
+    PerfTrace::instance()->watchLibraryEnd(lib_.get());
 
     UpdaterOptions uo;
     uo.currentVersion = QCoreApplication::applicationVersion();
@@ -191,12 +194,15 @@ void App::showMain() {
         ctx->setContextProperty(QStringLiteral("cache"), cache_.get());
         ctx->setContextProperty(QStringLiteral("updater"), updater_.get());
         ctx->setContextProperty(QStringLiteral("writer"), writer_.get());
+        ctx->setContextProperty(QStringLiteral("perfTrace"), PerfTrace::instance());
         engine_->loadFromModule("HxMusic", "Main");
         if (engine_->rootObjects().isEmpty()) {
             qWarning("[app] main window failed to load");
             engine_.reset();
             return;
         }
+        if (auto *w = qobject_cast<QQuickWindow *>(engine_->rootObjects().constFirst()))
+            PerfTrace::instance()->attach(w);
     }
     if (auto *w = qobject_cast<QQuickWindow *>(engine_->rootObjects().constFirst())) {
         w->show();

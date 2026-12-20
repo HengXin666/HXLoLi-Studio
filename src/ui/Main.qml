@@ -401,6 +401,9 @@ ApplicationWindow {
         }
     }
 
+    // 性能脚本, 只在 HXDL_PERF_SCRIPT=1 时建
+    Loader { active: perfTrace.scripted; source: "PerfScript.qml"; onLoaded: { item.win = win; item.list = list; } }
+
     Toast { id: toast; y: parent.height - height - (playerFrame.shown ? 116 : 48) }
 
     // 无边窗口的边缘缩放 (KWin 支持 startSystemResize)
