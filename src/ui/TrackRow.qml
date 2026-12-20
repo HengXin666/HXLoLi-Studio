@@ -74,7 +74,7 @@ Rectangle {
             }
         }
         Cover {
-            source: row.cover // 本地歌是 96 px 的缩略图
+            source: row.cover // 本地歌是 80 px 的方形小封面
             size: 40
             scale: hover.hovered ? 1.06 : 1
             Behavior on scale { ScaleAnimator { duration: Theme.dur; easing.type: Easing.OutCubic } }
@@ -93,6 +93,7 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 text: row.artist
+                textFormat: Text.PlainText
                 color: Theme.textDim
                 font.pixelSize: 12
                 elide: Text.ElideRight
@@ -101,6 +102,7 @@ Rectangle {
         Text {
             Layout.preferredWidth: Math.max(90, row.width * 0.24)
             text: row.album
+            textFormat: Text.PlainText
             color: Theme.textFaint
             font.pixelSize: 12
             elide: Text.ElideRight

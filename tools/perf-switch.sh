@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # 量首屏与 音乐/写作 切换的帧: 造 N 首本地歌 (同一个音频文件的硬链接), 用隔离的配置与缓存跑一遍性能脚本, 打印记录
-# 用法: tools/perf-switch.sh <hxloli-studio 可执行文件> <带内嵌封面的音频文件> [N=3000] [--cold]
+# 用法: tools/perf-switch.sh <hxloli-studio 可执行文件> <带内嵌封面的音频文件> [N=3000] [--cold] [--covers=K]
 #   --cold          先清掉隔离缓存 (曲库, 本地扫描索引, 缩略图), 量冷启动; 不加时复用上一轮的缓存
+#   --covers=K      用 ffmpeg 做 K 份内嵌封面各不相同的副本, 第 i 首用第 i%K 份 (相邻的行封面不同, 量最坏的解码);
+#                   不加时所有歌同一张封面
 #   HXS_PERF_WRITE_JSON=<write.json>  复制进隔离配置, 写作页打开真实的博客仓库 (默认没有仓库)
 set -euo pipefail
 
@@ -10,9 +12,11 @@ audio=${2:?usage: perf-switch.sh <binary> <audio-file> [N] [--cold]}
 shift 2
 n=3000
 cold=0
+covers=0
 for a in "$@"; do
     case $a in
     --cold) cold=1 ;;
+    --covers=*) covers=${a#--covers=} ;;
     *) n=$a ;;
     esac
 done
@@ -26,15 +30,25 @@ mkdir -p "$root" "$XDG_CONFIG_HOME/$app" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$XD
 ((cold)) && rm -rf "${XDG_CACHE_HOME:?}/$app"
 
 # 曲目数或源文件变了才重建; 硬链接要同一文件系统, 先把源文件拷进来
-stamp="$n $(stat -c '%s %Y' "$audio") $audio"
+stamp="$n $covers $(stat -c '%s %Y' "$audio") $audio"
 if [[ ! -f $music/.stamp || $(cat "$music/.stamp") != "$stamp" ]]; then
     rm -rf "$music"
     mkdir -p "$music"
+    rm -f "$root"/source*."$ext"
     cp "$audio" "$root/source.$ext"
+    for ((k = 0; k < covers; k++)); do
+        # 每份一张纯色封面, 颜色不同内容就不同
+        ffmpeg -v error -y -f lavfi -i "color=c=0x$(printf '%06x' $((k * 2654435761 % 16777216))):s=600x600" \
+            -frames:v 1 "$root/cover-$k.jpg"
+        ffmpeg -v error -y -i "$audio" -i "$root/cover-$k.jpg" -map 0:a -map 1:v -c copy \
+            -disposition:v attached_pic "$root/source-$k.$ext"
+    done
     for ((i = 0; i < n; i++)); do
         d="$music/folder $((i % 60))"
         mkdir -p "$d"
-        ln "$root/source.$ext" "$d/Artist $((i % 37)) - Title $i.$ext"
+        src="$root/source.$ext"
+        ((covers > 0)) && src="$root/source-$((i % covers)).$ext"
+        ln "$src" "$d/Artist $((i % 37)) - Title $i.$ext"
     done
     echo "$stamp" >"$music/.stamp"
 fi

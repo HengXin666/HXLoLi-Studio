@@ -1,11 +1,14 @@
 #include "library/library.h"
 
 #include "assets/fetcher.h"
+#include "library/local_scan.h"
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -14,7 +17,9 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSet>
 #include <QThread>
+#include <QTimer>
 #include <algorithm>
 
 namespace hxdl {
@@ -226,39 +231,97 @@ QVector<LibraryTrack> Library::parsePlaylist(const QByteArray &json) const {
     return out;
 }
 
-void Library::scanLocal() {
+void Library::scanLocal(bool quiet) {
     const quint64 token = ++scanToken_;
-    scanning_ = true;
-    emit status(QStringLiteral("正在扫描本地歌曲"));
+    const bool fromIndex = !localPublished_;
+    if (!quiet) {
+        scanning_ = true;
+        emit status(QStringLiteral("正在扫描本地歌曲"));
+    }
     const QStringList dirs = musicDirs_;
     QPointer<Library> self(this);
     const QString root = cacheRoot_;
-    QThread *th = QThread::create([self, token, dirs, root] {
-        QVector<LibraryTrack> found = scanMusicDirs(dirs, root);
+    auto post = [self, token](QVector<LibraryTrack> found, bool verified, QStringList seenDirs) {
         QMetaObject::invokeMethod(
             qApp,
-            [self, token, found = std::move(found)] {
+            [self, token, found = std::move(found), verified, seenDirs = std::move(seenDirs)] {
                 if (!self || token != self->scanToken_)
                     return;
-                self->localTracks_ = found;
-                self->scanning_ = false;
-                qInfo("[library] local: %lld tracks", qlonglong(found.size()));
-                if (self->localPublished_) {
-                    self->publish();
-                    return;
-                }
-                // 第一次: 接在后面, 列表的滚动位置与已建的行都不动
-                self->localPublished_ = true;
-                const int first = int(self->tracks_.size());
-                self->tracks_ += self->localTracks_;
-                if (self->tracks_.size() > first)
-                    emit self->appended(first);
-                emit self->status(QString());
+                self->applyLocal(found, verified);
+                if (verified)
+                    self->watch(seenDirs);
             },
             Qt::QueuedConnection);
+    };
+    QThread *th = QThread::create([dirs, root, fromIndex, post] {
+        const std::optional<LocalIndex> index = readLocalIndex(root);
+        // 第一次: 先照索引上屏, 不列目录也不开文件, 再核对
+        if (fromIndex && index) {
+            QElapsedTimer clock;
+            clock.start();
+            if (std::optional<QVector<LibraryTrack>> found = tracksFromIndex(*index, dirs)) {
+                qInfo("[library] local from index: %lld tracks, %lld ms", qlonglong(found->size()),
+                      qlonglong(clock.elapsed()));
+                post(std::move(*found), false, {});
+            }
+        }
+        LocalScan scan = scanMusicDirs(dirs, root, index);
+        post(std::move(scan.tracks), true, std::move(scan.dirs));
     });
     connect(th, &QThread::finished, th, &QObject::deleteLater);
     th->start(QThread::LowPriority);
+}
+
+void Library::applyLocal(QVector<LibraryTrack> found, bool verified) {
+    const bool wasScanning = scanning_;
+    if (verified || !localPublished_)
+        scanning_ = false;
+    if (!localPublished_) {
+        // 第一次: 接在后面, 列表的滚动位置与已建的行都不动
+        localTracks_ = std::move(found);
+        localPublished_ = true;
+        const int first = int(tracks_.size());
+        tracks_ += localTracks_;
+        if (tracks_.size() > first)
+            emit appended(first);
+        emit status(QString());
+        return;
+    }
+    if (found == localTracks_) {
+        if (wasScanning)
+            emit status(QString());
+        return;
+    }
+    qInfo("[library] local: %lld tracks (replaced)", qlonglong(found.size()));
+    localTracks_ = std::move(found);
+    publish();
+}
+
+// 监视每个扫到的目录: 增删改名时文件夹会变, 等它安静 1.5 s 再在后台核对一次
+void Library::watch(const QStringList &dirs) {
+    if (!watcher_) {
+        watcher_ = new QFileSystemWatcher(this);
+        settle_ = new QTimer(this);
+        settle_->setSingleShot(true);
+        settle_->setInterval(1500);
+        connect(watcher_, &QFileSystemWatcher::directoryChanged, settle_, qOverload<>(&QTimer::start));
+        connect(settle_, &QTimer::timeout, this, [this] { scanLocal(true); });
+    }
+    const QStringList now = watcher_->directories();
+    const QSet<QString> want(dirs.begin(), dirs.end());
+    QStringList gone;
+    for (const QString &d : now)
+        if (!want.contains(d))
+            gone << d;
+    if (!gone.isEmpty())
+        watcher_->removePaths(gone);
+    QStringList added;
+    const QSet<QString> have(now.begin(), now.end());
+    for (const QString &d : want)
+        if (!have.contains(d))
+            added << d;
+    if (!added.isEmpty())
+        watcher_->addPaths(added);
 }
 
 void Library::publish() {

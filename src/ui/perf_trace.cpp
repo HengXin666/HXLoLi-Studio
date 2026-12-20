@@ -150,12 +150,15 @@ void PerfTrace::finish(const QString &name, double from, double to) {
     double max = 0;
     int over20 = 0, over33 = 0;
     double prev = from;
+    QStringList longs; // 超过 33 ms 的间隔: 结束时刻与长度, 用来对上同一时刻的曲库记录
     for (double t : std::as_const(f)) {
         const double gap = t - prev;
         prev = t;
         max = std::max(max, gap);
         over20 += gap > 20;
         over33 += gap > 33;
+        if (gap > 33)
+            longs << QStringLiteral("%1+%2").arg(t - gap, 0, 'f', 1).arg(gap, 0, 'f', 1);
     }
     log(QStringLiteral("window %1 frames=%2 first_ms=%3 max_ms=%4 over20=%5 over33=%6")
             .arg(name)
@@ -163,7 +166,8 @@ void PerfTrace::finish(const QString &name, double from, double to) {
             .arg(f.isEmpty() ? -1.0 : f.first() - from, 0, 'f', 1)
             .arg(max, 0, 'f', 1)
             .arg(over20)
-            .arg(over33));
+            .arg(over33)
+            + (longs.isEmpty() ? QString() : QStringLiteral(" long=") + longs.join(QLatin1Char(','))));
 }
 
 } // namespace hxdl

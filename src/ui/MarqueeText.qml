@@ -11,28 +11,35 @@ Item {
     readonly property bool scrolling: overflow > 0 && running
 
     implicitHeight: label.implicitHeight
-    clip: true
+    // 不滚时文字已按宽度省略, 不必裁; 列表里的行因此能合批
+    clip: scrolling
 
     Text {
         id: label
+        textFormat: Text.PlainText
         width: m.scrolling ? implicitWidth : m.width
         elide: m.scrolling ? Text.ElideNone : Text.ElideRight
         anchors.verticalCenter: parent.verticalCenter
     }
 
-    SequentialAnimation {
-        id: anim
-        running: m.scrolling
-        loops: Animation.Infinite
-        PauseAnimation { duration: 700 }
-        NumberAnimation {
-            target: label; property: "x"; from: 0; to: -m.overflow
-            duration: Math.max(600, m.overflow * 28); easing.type: Easing.InOutSine
-        }
-        PauseAnimation { duration: 900 }
-        NumberAnimation {
-            target: label; property: "x"; to: 0
-            duration: Math.max(400, m.overflow * 14); easing.type: Easing.InOutSine
+    // 滚动动画只在要滚时才建, 列表里每行不常驻这几个对象
+    Loader {
+        active: m.scrolling
+        sourceComponent: Item {
+            SequentialAnimation {
+                running: true
+                loops: Animation.Infinite
+                PauseAnimation { duration: 700 }
+                NumberAnimation {
+                    target: label; property: "x"; from: 0; to: -m.overflow
+                    duration: Math.max(600, m.overflow * 28); easing.type: Easing.InOutSine
+                }
+                PauseAnimation { duration: 900 }
+                NumberAnimation {
+                    target: label; property: "x"; to: 0
+                    duration: Math.max(400, m.overflow * 14); easing.type: Easing.InOutSine
+                }
+            }
         }
     }
     onScrollingChanged: if (!scrolling) label.x = 0
