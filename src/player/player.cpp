@@ -141,6 +141,7 @@ Player::Player(Library *lib, QObject *parent)
         }
     });
     connect(lib_, &Library::changed, this, &Player::onLibraryChanged);
+    connect(lib_, &Library::appended, this, &Player::onLibraryChanged);
 }
 
 Player::~Player() {

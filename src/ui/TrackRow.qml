@@ -24,7 +24,11 @@ Rectangle {
     height: 58
     radius: Theme.radiusMd
     color: isCurrent ? Theme.accentSoft : (hover.hovered ? Theme.surface1 : "transparent")
-    Behavior on color { ColorAnimation { duration: Theme.dur } }
+    // 行由 ListView 复用: 换成另一首时颜色直接到位, 不从上一首的高亮渐变过来
+    property bool animate: true
+    ListView.onPooled: animate = false
+    ListView.onReused: animate = true
+    Behavior on color { enabled: row.animate; ColorAnimation { duration: Theme.dur } }
 
     function fmt(ms) {
         if (!ms || ms <= 0) return "";
@@ -47,29 +51,33 @@ Rectangle {
                 color: Theme.textFaint
                 font.pixelSize: 12
             }
-            // 当前这首: 播放时三根条跟着实时电平跳, 暂停时静止; 悬停: 播放键
-            NowPlaying {
+            // 当前这首: 播放时三根条跟着实时电平跳, 暂停时静止; 悬停: 播放键; 只在用到的那一行才建
+            Loader {
                 anchors.centerIn: parent
-                visible: row.isCurrent && !hover.hovered
-                playing: player.playing
-                // 只有当前行订阅电平, 其他行不随之重算
-                levels: visible && playing ? player.meter.levels : []
+                active: row.isCurrent && !hover.hovered
+                sourceComponent: NowPlaying {
+                    playing: player.playing
+                    // 只有当前行订阅电平, 其他行不随之重算
+                    levels: playing ? player.meter.levels : []
+                }
             }
-            IconButton {
+            Loader {
                 anchors.centerIn: parent
-                visible: hover.hovered
-                size: 28
-                iconSize: 18
-                active: true
-                path: row.isCurrent && player.playing ? Theme.icon.pause : Theme.icon.play
-                onClicked: row.isCurrent ? player.toggle() : row.activated()
+                active: hover.hovered
+                sourceComponent: IconButton {
+                    size: 28
+                    iconSize: 18
+                    active: true
+                    path: row.isCurrent && player.playing ? Theme.icon.pause : Theme.icon.play
+                    onClicked: row.isCurrent ? player.toggle() : row.activated()
+                }
             }
         }
         Cover {
-            source: row.cover
+            source: row.cover // 本地歌是 96 px 的缩略图
             size: 40
             scale: hover.hovered ? 1.06 : 1
-            Behavior on scale { NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+            Behavior on scale { ScaleAnimator { duration: Theme.dur; easing.type: Easing.OutCubic } }
         }
         ColumnLayout {
             Layout.fillWidth: true

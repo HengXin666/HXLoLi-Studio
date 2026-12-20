@@ -29,7 +29,7 @@ QString kindOf(const QFileInfo &top) {
     const QString n = top.fileName();
     if (n == QLatin1String("files"))
         return QStringLiteral("files");
-    if (n == QLatin1String("covers"))
+    if (n == QLatin1String("covers") || n == QLatin1String("thumbs"))
         return QStringLiteral("covers");
     if (n == QLatin1String("tracks"))
         return QStringLiteral("tracks");

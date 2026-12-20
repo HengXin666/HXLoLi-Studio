@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(hxloli-studio VERSION 1.3.5 LANGUAGES C CXX)
+project(hxloli-studio VERSION 1.3.6 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -63,6 +63,7 @@ target_link_libraries(hxdl_lyrics PUBLIC Qt6::Gui Qt6::Network Qt6::WebSockets Z
 add_library(hxdl_player STATIC
     src/library/library.cpp
     src/library/library.h
+    src/library/local_scan.cpp
     src/player/player.cpp
     src/player/player.h
     src/player/level_meter.cpp
@@ -151,6 +152,8 @@ add_executable(hxloli-studio
     src/mpris/adaptors.h
     src/ui/perf_monitor.cpp
     src/ui/perf_monitor.h
+    src/ui/perf_trace.cpp
+    src/ui/perf_trace.h
     src/ui/cache_info.cpp
     src/ui/cache_info.h
 )
@@ -206,6 +209,9 @@ qt_add_qml_module(hxloli-studio
         src/ui/NewPostDialog.qml
         src/ui/ConfirmDialog.qml
         src/ui/PublishDialog.qml
+        src/ui/PerfScript.qml
+        src/ui/NavPane.qml
+        src/ui/SlideToggle.qml
         ${HXDL_WRITER_QML}
 )
 # 图标由 tools/make-icons.py 从博客 logo 生成

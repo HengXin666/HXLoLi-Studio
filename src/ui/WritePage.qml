@@ -35,9 +35,11 @@ Item {
 
     readonly property var doc: writer.doc
     readonly property bool hasDoc: !!doc.active
-    // 第一次切到写作页后才建 WebEngineView
+    // 第一次切到写作页且换页动画放完后才建 WebEngineView: QtWebEngine 加载与 Chromium 启动会卡住主线程,
+    // 之前编辑区显示底色占位
     property bool started: false
-    onShownChanged: if (shown) started = true
+    onShownChanged: if (shown && !started) startLater.restart()
+    Timer { id: startLater; interval: Theme.durMed + 34; onTriggered: if (page.shown) page.started = true }
 
     function newDaily() {
         const k = writer.kinds.find(x => !x.askTitle);

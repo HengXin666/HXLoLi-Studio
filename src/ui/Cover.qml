@@ -21,7 +21,8 @@ Rectangle {
         asynchronous: true
         cache: true
         opacity: status === Image.Ready ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.durMed } }
+        // 在渲染线程上淡入, 列表滚动时不占主线程
+        Behavior on opacity { OpacityAnimator { duration: Theme.durMed } }
     }
     IconButton {
         anchors.centerIn: parent
