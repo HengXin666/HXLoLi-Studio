@@ -39,6 +39,7 @@ public:
 private:
     Library *lib_;
     Player *player_;
+    int rows_ = 0; // 已告诉视图的行数; 曲库先长, 再在 beginInsertRows 与 endInsertRows 之间跟上
     int current_ = -1;
 };
 
@@ -57,6 +58,8 @@ class TrackFilter : public QSortFilterProxyModel {
     Q_PROPERTY(QVariantList groups READ groups NOTIFY groupsChanged)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     Q_PROPERTY(int currentRow READ currentRow NOTIFY countChanged)
+    // 本地歌曲扫描中
+    Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged)
 public:
     TrackFilter(TrackModel *src, Library *lib, Player *player, QObject *parent = nullptr);
 
@@ -73,6 +76,9 @@ public:
     QVariantList groups() const { return groups_; }
     int count() const { return rowCount(); }
     int currentRow() const;
+    bool scanning() const;
+    // 列表滚到底: 本地歌还没扫时开始扫
+    Q_INVOKABLE void loadLocal();
 
     // 双击: 从这首开始放, 队列是当前可见的列表
     Q_INVOKABLE void play(int row);
@@ -83,6 +89,7 @@ signals:
     void filterChanged();
     void groupsChanged();
     void countChanged();
+    void scanningChanged();
 
 protected:
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;

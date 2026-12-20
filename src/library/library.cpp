@@ -73,13 +73,23 @@ Library::Library(QString cacheRoot, QStringList repoRoots, QStringList musicDirs
     remote_.cdn = cdnFor(remote_.tag);
 }
 
-void Library::refresh() {
+void Library::refresh(bool rescanLocal) {
     resolveTag();
+    localWanted_ = localWanted_ || rescanLocal;
+    if (localWanted_)
+        scanLocal();
+}
+
+void Library::loadLocal() {
+    if (localWanted_)
+        return;
+    localWanted_ = true;
     scanLocal();
 }
 
 void Library::setMusicDirs(const QStringList &dirs) {
     musicDirs_ = dirs;
+    localWanted_ = true;
     scanLocal();
 }
 
@@ -226,6 +236,8 @@ QVector<LibraryTrack> Library::parsePlaylist(const QByteArray &json) const {
 
 void Library::scanLocal() {
     const quint64 token = ++scanToken_;
+    scanning_ = true;
+    emit status(QStringLiteral("正在扫描本地歌曲"));
     const QStringList dirs = musicDirs_;
     QPointer<Library> self(this);
     const QString covers = cacheRoot_ + QStringLiteral("/covers");
@@ -237,8 +249,19 @@ void Library::scanLocal() {
                 if (!self || token != self->scanToken_)
                     return;
                 self->localTracks_ = found;
+                self->scanning_ = false;
                 qInfo("[library] local: %lld tracks", qlonglong(found.size()));
-                self->publish();
+                if (self->localPublished_) {
+                    self->publish();
+                    return;
+                }
+                // 第一次: 接在后面, 列表的滚动位置与已建的行都不动
+                self->localPublished_ = true;
+                const int first = int(self->tracks_.size());
+                self->tracks_ += self->localTracks_;
+                if (self->tracks_.size() > first)
+                    emit self->appended(first);
+                emit self->status(QString());
             },
             Qt::QueuedConnection);
     });
@@ -248,8 +271,10 @@ void Library::scanLocal() {
 
 void Library::publish() {
     tracks_ = remoteTracks_;
-    tracks_ += localTracks_;
+    if (localPublished_)
+        tracks_ += localTracks_;
     emit changed();
+    emit status(scanning_ ? QStringLiteral("正在扫描本地歌曲") : QString());
 }
 
 namespace {

@@ -13,8 +13,26 @@ TrackModel::TrackModel(Library *lib, Player *player, QObject *parent)
     : QAbstractListModel(parent), lib_(lib), player_(player) {
     connect(lib_, &Library::changed, this, [this] {
         beginResetModel();
+        rows_ = int(lib_->tracks().size());
         current_ = player_->current();
         endResetModel();
+    });
+    // 本地歌接在后面: 只插入新行, 列表的滚动位置与已建的行不动
+    connect(lib_, &Library::appended, this, [this](int first) {
+        const int n = int(lib_->tracks().size());
+        if (first != rows_) { // 不该发生: 按整份替换处理
+            beginResetModel();
+            rows_ = n;
+            current_ = player_->current();
+            endResetModel();
+            return;
+        }
+        if (n <= first)
+            return;
+        beginInsertRows({}, first, n - 1);
+        rows_ = n;
+        current_ = player_->current();
+        endInsertRows();
     });
     connect(player_, &Player::trackChanged, this, [this] {
         const int old = current_;
@@ -26,12 +44,12 @@ TrackModel::TrackModel(Library *lib, Player *player, QObject *parent)
 }
 
 int TrackModel::rowCount(const QModelIndex &parent) const {
-    return parent.isValid() ? 0 : int(lib_->tracks().size());
+    return parent.isValid() ? 0 : rows_;
 }
 
 QVariant TrackModel::data(const QModelIndex &index, int role) const {
     const auto &all = lib_->tracks();
-    if (!index.isValid() || index.row() >= all.size())
+    if (!index.isValid() || index.row() >= rows_)
         return {};
     const LibraryTrack &t = all[index.row()];
     switch (role) {
@@ -73,6 +91,13 @@ TrackFilter::TrackFilter(TrackModel *src, Library *lib, Player *player, QObject 
         rebuildGroups();
         sort(0);
     });
+    // 插入的行排在末尾; 扫描结果已按文件夹再按歌名排好, 只有别的排法才要重排
+    connect(lib_, &Library::appended, this, [this] {
+        rebuildGroups();
+        if (sortBy_ != SortBy::Default || groupBy_ != GroupBy::Folder)
+            sort(0);
+    });
+    connect(lib_, &Library::status, this, &TrackFilter::scanningChanged);
     rebuildGroups();
     sort(0);
 }
@@ -95,6 +120,9 @@ QString TrackFilter::groupOf(const LibraryTrack &t) const {
 void TrackFilter::setQuery(const QString &q) {
     if (q == query_)
         return;
+    // 搜索要覆盖本地歌
+    if (!q.isEmpty())
+        lib_->loadLocal();
     beginFilterChange();
     query_ = q;
     endFilterChange(Direction::Rows);
@@ -113,6 +141,8 @@ void TrackFilter::setGroup(const QString &g) {
 void TrackFilter::setOrigin(int o) {
     if (o == origin_)
         return;
+    if (o == 2)
+        lib_->loadLocal();
     beginFilterChange();
     origin_ = o;
     group_.clear();
@@ -141,6 +171,14 @@ void TrackFilter::setSortBy(int s) {
     invalidate();
     sort(0);
     emit filterChanged();
+}
+
+bool TrackFilter::scanning() const {
+    return lib_->scanning();
+}
+
+void TrackFilter::loadLocal() {
+    lib_->loadLocal();
 }
 
 int TrackFilter::currentRow() const {

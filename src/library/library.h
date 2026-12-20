@@ -1,4 +1,5 @@
-// 曲库: 博客音乐库的 playlist.json (远程) 加本机目录里的歌 (本地). 只读快照, 刷新后整体替换
+// 曲库: 博客音乐库的 playlist.json (远程) 加本机目录里的歌 (本地). 只读快照; 本地歌要用到时才扫,
+// 第一次扫完接在远程后面 (appended), 之后的刷新整体替换 (changed)
 #pragma once
 
 #include "bridge/protocol.h"
@@ -49,7 +50,11 @@ public:
     // repoRoots: 本机 HXLoLi-Music 仓库 (离线兜底与免下载); musicDirs: 扫描本地歌曲的目录
     Library(QString cacheRoot, QStringList repoRoots, QStringList musicDirs, QObject *parent = nullptr);
 
-    void refresh();
+    // 重取远程; 本地已经扫过或 rescanLocal 时也重扫本地
+    void refresh(bool rescanLocal = false);
+    // 第一次调用时开始扫本地目录, 之后不再重复
+    void loadLocal();
+    bool scanning() const { return scanning_; }
     void setMusicDirs(const QStringList &dirs);
     QStringList musicDirs() const { return musicDirs_; }
 
@@ -67,7 +72,10 @@ public:
     QUrl coverUrl(const LibraryTrack &t) const;
 
 signals:
+    // 整份替换, 下标可能都变了
     void changed();
+    // tracks() 从 first 起是新接上的, 之前的下标不变
+    void appended(int first);
     void status(const QString &text);
 
 private:
@@ -86,6 +94,9 @@ private:
     QVector<LibraryTrack> localTracks_;
     QVector<LibraryTrack> tracks_;
     quint64 scanToken_ = 0;
+    bool localWanted_ = false;
+    bool localPublished_ = false; // tracks_ 里已有本地这一段
+    bool scanning_ = false;
 };
 
 // 本地扫描: 音频文件配同名 .ass (以及 "名.标签.ass"); 标题, 歌手, 专辑, 时长与内嵌封面用 TagLib 读,

@@ -74,20 +74,24 @@ void PerfTrace::watchLibraryBegin(const Library *lib) {
     if (!file_)
         return;
     connect(lib, &Library::changed, this, [this] { publishFrom_ = now(); });
+    connect(lib, &Library::appended, this, [this] { publishFrom_ = now(); });
 }
 
 void PerfTrace::watchLibraryEnd(const Library *lib) {
     if (!file_)
         return;
-    connect(lib, &Library::changed, this, [this, lib] {
+    auto done = [this, lib](const char *how) {
         const auto &all = lib->tracks();
         const auto local =
             std::count_if(all.begin(), all.end(), [](const auto &t) { return t.origin == Origin::Local; });
-        log(QStringLiteral("library publish=reset remote=%1 local=%2 sync_ms=%3")
+        log(QStringLiteral("library publish=%1 remote=%2 local=%3 sync_ms=%4")
+                .arg(QLatin1String(how))
                 .arg(qlonglong(all.size() - local))
                 .arg(qlonglong(local))
                 .arg(now() - publishFrom_, 0, 'f', 1));
-    });
+    };
+    connect(lib, &Library::changed, this, [done] { done("reset"); });
+    connect(lib, &Library::appended, this, [done] { done("append"); });
 }
 
 void PerfTrace::attach(QQuickWindow *win) {

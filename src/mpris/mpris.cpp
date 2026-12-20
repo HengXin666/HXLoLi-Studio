@@ -52,6 +52,7 @@ Mpris::Mpris(Player *player, Library *lib, Hooks hooks, QObject *parent)
     for (auto sig : {&Player::trackChanged, &Player::playingChanged, &Player::durationChanged, &Player::volumeChanged})
         connect(player_, sig, this, &Mpris::markDirty);
     connect(lib_, &Library::changed, this, &Mpris::markDirty);
+    connect(lib_, &Library::appended, this, &Mpris::markDirty);
     connect(player_, &Player::positionChanged, this, &Mpris::onPosition);
     sent_ = changing();
     clock_.start();

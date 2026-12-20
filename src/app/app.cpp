@@ -78,10 +78,6 @@ App::App(AppOptions opt, QObject *parent) : QObject(parent), opt_(std::move(opt)
         libraryStatus_ = s;
         emit libraryStatusChanged();
     });
-    connect(lib_.get(), &Library::changed, this, [this] {
-        libraryStatus_.clear();
-        emit libraryStatusChanged();
-    });
     for (auto sig : {&Player::trackChanged, &Player::playingChanged, &Player::lyricChanged})
         connect(player_.get(), sig, this, &App::syncNowPlaying);
 
@@ -177,7 +173,10 @@ void App::start() {
     // 媒体键与 Plasma 媒体小部件; 网页驱动歌词时网页的播放由浏览器自己的 MPRIS 管, 这里只代表本机播放器
     mpris_ =
         std::make_unique<Mpris>(player_.get(), lib_.get(), Mpris::Hooks{[this] { showMain(); }, [this] { quit(); }});
+    // 首屏只有博客曲库; 上次放的是本地歌时 restore 要它, 才在启动时扫本地
     lib_->refresh();
+    if (player_->prefs().lastTrackId.startsWith(QLatin1String("local-")))
+        lib_->loadLocal();
     if (!opt_.startHidden)
         showMain();
     updater_->checkOnStartup();
@@ -422,7 +421,7 @@ void App::removeMusicDir(int i) {
 }
 
 void App::refreshLibrary() {
-    lib_->refresh();
+    lib_->refresh(true);
 }
 
 bool App::autostart() const {

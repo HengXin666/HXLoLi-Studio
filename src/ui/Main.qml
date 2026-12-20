@@ -328,6 +328,9 @@ ApplicationWindow {
                             boundsBehavior: Flickable.StopAtBounds
                             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                             displaced: Transition { NumberAnimation { properties: "y"; duration: Theme.dur; easing.type: Easing.OutCubic } }
+                            // 全部歌曲滚到底 (或一屏放得下) 才扫本地歌, 首屏只有博客曲库
+                            readonly property bool wantsLocal: atYEnd && count > 0 && contentHeight > 0 && tracks.origin === 0 && tracks.group === ""
+                            onWantsLocalChanged: if (wantsLocal) tracks.loadLocal()
                             delegate: TrackRow {
                                 width: list.width - 12
                                 onActivated: tracks.play(index)
@@ -338,12 +341,12 @@ ApplicationWindow {
                                 spacing: 12
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: tracks.origin === 2 ? "这里还没有本地歌曲" : (tracks.query !== "" ? "没有匹配的歌" : "曲库加载中…")
+                                    text: tracks.scanning && tracks.origin !== 1 ? "正在扫描本地歌曲…" : tracks.origin === 2 ? "这里还没有本地歌曲" : (tracks.query !== "" ? "没有匹配的歌" : "曲库加载中…")
                                     color: Theme.textFaint
                                     font.pixelSize: 14
                                 }
                                 PillButton {
-                                    visible: tracks.origin === 2
+                                    visible: tracks.origin === 2 && !tracks.scanning
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     kind: "accent"
                                     icon: Theme.icon.folderAdd
