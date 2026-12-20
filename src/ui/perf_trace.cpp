@@ -138,6 +138,13 @@ void PerfTrace::mark(const QString &name, int ms) {
     QTimer::singleShot(ms + 100, this, [this, name, from, to] { finish(name, from, to); });
 }
 
+void PerfTrace::shot(const QString &name) {
+    const QString dir = qEnvironmentVariable("HXDL_PERF_SHOT_DIR");
+    if (dir.isEmpty() || !win_)
+        return;
+    win_->grabWindow().save(dir + QLatin1Char('/') + name + QStringLiteral(".png"));
+}
+
 void PerfTrace::finish(const QString &name, double from, double to) {
     QVector<double> f;
     {

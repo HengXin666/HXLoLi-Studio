@@ -35,6 +35,8 @@ public:
     void attach(QQuickWindow *win);
     // 记下接下来 ms 毫秒的帧: 帧数, 最大间隔, 超过 20 / 33 ms 的间隔数; 窗口内每帧都请求重画, 空闲不算卡顿
     Q_INVOKABLE void mark(const QString &name, int ms = 1500);
+    // 设了 HXDL_PERF_SHOT_DIR 时把主窗口存成 <dir>/<name>.png, 看界面改动用
+    Q_INVOKABLE void shot(const QString &name);
 
 private slots:
     void onPage();

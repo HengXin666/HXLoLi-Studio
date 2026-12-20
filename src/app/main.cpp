@@ -4,9 +4,9 @@
 #include "app/cli.h"
 #include "app/migrate.h"
 
+#include <HxUi/HxUi.h>
 #include <QApplication>
 #include <QCoreApplication>
-#include <QFont>
 #include <QIcon>
 #include <QQuickStyle>
 #include <cstdio>
@@ -41,10 +41,8 @@ int main(int argc, char *argv[]) {
     QApplication::setDesktopFileName(hxdl::kAppId);
     QApplication::setWindowIcon(QIcon(hxdl::kAppIcon));
     QApplication::setQuitOnLastWindowClosed(false);
-    // 界面字体不跟系统默认字体走: QML 里没写字体的文字, 托盘菜单与写作网页里的界面文字都用它
-    QFont ui = QApplication::font();
-    ui.setFamilies({hxdl::kUiFont});
-    QApplication::setFont(ui);
+    // 界面字体取 HX-UI 字体栈里第一个已装的, 加全部 CJK 与符号回退; QML, 托盘菜单与写作网页的界面文字都用它
+    hxui::init(app);
     // 主窗口自己画全部控件, 不跟系统 (Breeze) 风格走
     QQuickStyle::setStyle(QStringLiteral("Basic"));
 

@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import HxUi as Hx
 
 ApplicationWindow {
     id: win
@@ -23,12 +24,13 @@ ApplicationWindow {
     palette.text: Theme.text
     palette.button: Theme.surface0
     palette.buttonText: Theme.text
-    palette.light: "#26222b"
-    palette.midlight: "#2c2732"
-    palette.mid: "#4a4452"
-    palette.dark: "#5a5363"
+    // Hx.Theme.accent 是中性灰 (不是品牌粉), 这里当中间层次的底色
+    palette.light: Hx.Theme.secondary
+    palette.midlight: Hx.Theme.accent
+    palette.mid: Hx.Theme.textFaint
+    palette.dark: Hx.Theme.mutedForeground
     palette.highlight: Theme.accent
-    palette.highlightedText: "#17151a"
+    palette.highlightedText: Theme.inkOnAccent
 
     property int page: 0 // 0 曲库, 1 设置与性能, 2 写作
     property bool focusMode: false

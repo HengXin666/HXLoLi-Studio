@@ -4,6 +4,8 @@
 #   --cold          先清掉隔离缓存 (曲库, 本地扫描索引, 缩略图), 量冷启动; 不加时复用上一轮的缓存
 #   --covers=K      用 ffmpeg 做 K 份内嵌封面各不相同的副本, 第 i 首用第 i%K 份 (相邻的行封面不同, 量最坏的解码);
 #                   不加时所有歌同一张封面
+#   窗口开在脚本自己起的无头 KWin (kwin_wayland --virtual) 里, 不出现在正在用的桌面上; HXS_PERF_DISPLAY=<socket> 改用已有的合成器
+#   HXDL_PERF_SHOT_DIR=<dir>  脚本在写作页与音乐页各存一张主窗口截图 (write.png, music.png)
 #   HXS_PERF_WRITE_JSON=<write.json>  复制进隔离配置, 写作页打开真实的博客仓库 (默认没有仓库)
 set -euo pipefail
 
@@ -57,6 +59,20 @@ fi
 printf '{"version": 1, "musicDirs": ["%s"]}\n' "$music" >"$XDG_CONFIG_HOME/$app/player.json"
 printf '{"version": 1, "shown": false}\n' >"$XDG_CONFIG_HOME/$app/config.json"
 [[ -n ${HXS_PERF_WRITE_JSON:-} ]] && cp "$HXS_PERF_WRITE_JSON" "$XDG_CONFIG_HOME/$app/write.json"
+
+# 无头合成器: 窗口不上用户的屏幕; 退出时关掉
+if [[ -z ${HXS_PERF_DISPLAY:-} ]]; then
+    HXS_PERF_DISPLAY=hxs-perf-$$
+    env -u WAYLAND_DISPLAY -u DISPLAY kwin_wayland --virtual --no-lockscreen --socket "$HXS_PERF_DISPLAY" \
+        --width 1600 --height 1000 >"$root/kwin.log" 2>&1 </dev/null &
+    kwin=$!
+    trap 'kill $kwin 2>/dev/null' EXIT
+    for _ in $(seq 50); do
+        [[ -S ${XDG_RUNTIME_DIR:?}/$HXS_PERF_DISPLAY ]] && break
+        sleep 0.1
+    done
+fi
+export WAYLAND_DISPLAY=$HXS_PERF_DISPLAY QT_QPA_PLATFORM=wayland
 
 log=$root/perf-$(date +%H%M%S).log
 : >"$log"

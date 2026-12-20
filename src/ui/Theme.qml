@@ -1,36 +1,47 @@
-// 博客暗色主题令牌 (src/css/custom.css 的 [data-theme='dark'] --hx-*)
+// 过渡垫片: 旧的令牌名指向 HX-UI-Qt 的 Hx.Theme (暗色, 品牌粉), 自身不放色值; 各批迁移把用处改成直接读 Hx.Theme 后删掉
 pragma Singleton
 import QtQuick
+import HxUi as Hx
 
 QtObject {
-    readonly property color bg: "#121212"           // --ifm-background-color (dark)
-    readonly property color surface0: "#17151a"     // --hx-surface-0
-    readonly property color surface1: Qt.rgba(1, 1, 1, 0.035)
-    readonly property color surface2: Qt.rgba(1, 1, 1, 0.07)
-    readonly property color border: Qt.rgba(1, 1, 1, 0.09)
-    readonly property color borderStrong: Qt.rgba(1, 1, 1, 0.18)
-    readonly property color text: "#ececef"
-    readonly property color textDim: Qt.rgba(1, 1, 1, 0.64)
-    readonly property color textFaint: Qt.rgba(1, 1, 1, 0.42)
-    readonly property color accent: "#ff88ff"       // --ifm-color-primary
-    readonly property color accentDark: "#ff61ff"
-    readonly property color accentSoft: Qt.rgba(1, 136 / 255, 1, 0.16)
-    readonly property color gold: "#ffc440"
-    readonly property color imouto: "#7cc4ff"
-    readonly property color danger: "#ff8a8a"
-    readonly property color ok: "#7be0a5"
+    readonly property color bg: Hx.Theme.background
+    readonly property color surface0: Hx.Theme.card
+    readonly property color surface1: Hx.Theme.hover
+    readonly property color surface2: Hx.Theme.pressed
+    readonly property color border: Hx.Theme.border
+    readonly property color borderStrong: Hx.Theme.borderStrong
+    readonly property color text: Hx.Theme.foreground
+    readonly property color textDim: Hx.Theme.mutedForeground
+    readonly property color textFaint: Hx.Theme.textFaint
+    readonly property color accent: Hx.Theme.brand
+    readonly property color accentDark: Hx.Theme.brandHover
+    readonly property color accentSoft: Hx.Theme.brandSoft
+    readonly property color gold: Hx.Theme.warning
+    readonly property color imouto: Hx.Theme.info
+    readonly property color danger: Hx.Theme.destructive
+    readonly property color ok: Hx.Theme.success
     // 浮层 (菜单, 提示, 通知) 的不透明底
-    readonly property color popupBg: "#211e26"
-    readonly property color popupHover: "#2e2934"
-    readonly property color popupOn: "#28232d"
-    readonly property color inkOnAccent: "#17151a"
-    // 全程序一个界面字体, 由 main.cpp 设为应用默认字体
-    readonly property string fontFamily: Qt.application.font.family
-    readonly property int radiusSm: 8
-    readonly property int radiusMd: 12
-    readonly property int radiusLg: 18
-    readonly property int dur: 160                  // --hx-dur-fast
-    readonly property int durMed: 320               // --hx-dur-med
+    readonly property color popupBg: Hx.Theme.popover
+    readonly property color popupHover: Hx.Theme.popoverHover
+    readonly property color popupOn: Hx.Theme.pressed
+    readonly property color inkOnAccent: Hx.Theme.brandForeground
+    // hxui::init 选的界面字体
+    readonly property string fontFamily: Hx.Theme.fontSans
+    readonly property int radiusSm: Hx.Theme.radiusSm
+    readonly property int radiusMd: Hx.Theme.radiusLg
+    readonly property int radiusLg: Hx.Theme.radiusXl
+    // 减弱动效下为 0
+    readonly property int dur: Hx.Theme.durFast
+    readonly property int durMed: Hx.Theme.durBase
+    // 贝塞尔曲线, 配 easing.type: Easing.BezierSpline
+    readonly property var easeOut: Hx.Theme.easeOut
+    readonly property var easeInOut: Hx.Theme.easeInOut
+
+    // Studio 只有暗色, 品牌色是博客粉
+    Component.onCompleted: {
+        Hx.Theme.mode = "dark";
+        Hx.Theme.brandOverride = "#ff88ff";
+    }
 
     // Material 图标路径 (24 格)
     readonly property var icon: ({
