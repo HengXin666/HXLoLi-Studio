@@ -5,7 +5,8 @@
 #   --covers=K      用 ffmpeg 做 K 份内嵌封面各不相同的副本, 第 i 首用第 i%K 份 (相邻的行封面不同, 量最坏的解码);
 #                   不加时所有歌同一张封面
 #   窗口开在脚本自己起的无头 KWin (kwin_wayland --virtual) 里, 不出现在正在用的桌面上; HXS_PERF_DISPLAY=<socket> 改用已有的合成器
-#   HXDL_PERF_SHOT_DIR=<dir>  脚本在写作页与音乐页各存一张主窗口截图 (write.png, music.png)
+#   HXDL_PERF_SHOT_DIR=<dir>  脚本在写作页与音乐页各存一张主窗口截图 (write.png, music.png);
+#                             另设 HXDL_PERF_SHOT_AFTER=<ms> 时启动后过这么久再存 after.png
 #   HXS_PERF_WRITE_JSON=<write.json>  复制进隔离配置, 写作页打开真实的博客仓库 (默认没有仓库)
 set -euo pipefail
 

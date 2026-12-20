@@ -4,11 +4,18 @@
 
 ## [Unreleased]
 
+## [1.3.8] - 2026-12-20
+
 ### 界面
 
 - 界面改用 HX-UI-Qt (v0.3.4) 的主题令牌: 背景更深 (#090a0c), 卡片与浮层不再带紫调, 品牌粉色保留; 状态与博客来源的金色换成 warning 橙黄, 本地来源与渲染耗时的蓝色换成 info 蓝; 窗口与卡片圆角 18 → 16; 动效稍快 (160/320 → 150/250 ms), 系统开了减弱动效时直接到终态
 - 界面字体改由 HX-UI 字体栈选第一个已装的 (装了 Geist 就是 Geist), 并带全部 CJK, 符号与 emoji 回退; 托盘菜单与写作页的界面文字跟着变
 - AppImage 带上 HX-UI-Qt 用到的 QtQuick.Effects 等 QML 模块
+
+### 性能 (#62)
+
+- 字形缓存启动时一次建成整张: OpenGL 下缓存每长一次 Qt 都整张重传 (约 37 ms), 新的中日文字一出现就卡一帧; 现在之后的新字形上传 0 到 3 ms, 本地歌接上列表那一帧不再卡. 代价是窗口第一次出来多约 2 秒. Vulkan 能更快但在 NVIDIA 上与编辑器 (WebEngine) 一起会设备丢失, 没用
+- 性能脚本在自己起的无头 KWin 里开窗, 可截图
 
 ## [1.3.7] - 2026-12-20
 
@@ -200,7 +207,8 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.7...HEAD
+[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.8...HEAD
+[1.3.8]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.7...v1.3.8
 [1.3.7]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.6...v1.3.7
 [1.3.6]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.5...v1.3.6
 [1.3.5]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.4...v1.3.5

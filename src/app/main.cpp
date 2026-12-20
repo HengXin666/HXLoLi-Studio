@@ -34,6 +34,10 @@ int main(int argc, char *argv[]) {
     // 写作页的 WebEngineView 要在建 QApplication 之前打开共享 GL 上下文 (同 QtWebEngineQuick::initialize);
     // QtWebEngine 本身由 QML 在写作页第一次打开时才加载
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
+    // 字形缓存一开始就建成整张: OpenGL 下缓存每长一次, Qt 都整张重传 (实测一次约 37 ms), 滚到新的中日文歌名或换页就卡一帧;
+    // 整张建好后新字形只写进去. 代价是窗口第一次出来时多花约 2 秒建缓存. 用户自己设了就不动
+    if (!qEnvironmentVariableIsSet("QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES"))
+        qputenv("QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES", "1");
     QApplication app(argc, argv);
     QApplication::setApplicationName(hxdl::kAppId);
     QApplication::setApplicationDisplayName(hxdl::kDisplayName);
