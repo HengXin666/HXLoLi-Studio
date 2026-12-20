@@ -324,6 +324,8 @@ ApplicationWindow {
                             Layout.topMargin: 4
                             clip: true
                             model: tracks
+                            // 滚出去的行放回池里给新出现的行用, 不再每行重建
+                            reuseItems: true
                             spacing: 2
                             boundsBehavior: Flickable.StopAtBounds
                             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
