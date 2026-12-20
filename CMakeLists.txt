@@ -210,6 +210,8 @@ qt_add_qml_module(hxloli-studio
         src/ui/ConfirmDialog.qml
         src/ui/PublishDialog.qml
         src/ui/PerfScript.qml
+        src/ui/NavPane.qml
+        src/ui/SlideToggle.qml
         ${HXDL_WRITER_QML}
 )
 # 图标由 tools/make-icons.py 从博客 logo 生成
