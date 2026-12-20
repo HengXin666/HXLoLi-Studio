@@ -209,6 +209,9 @@ ApplicationWindow {
                                     model: tracks
                                     // 滚出去的行放回池里给新出现的行用, 不再每行重建
                                     reuseItems: true
+                                    // 上下各预建两屏的行: 新行与它的封面在滚进视口前就建好, 解码完, 往下滚时不再一行行冒出来;
+                                    // 缓冲区里的行由 ListView 异步孵化, 不卡当前帧
+                                    cacheBuffer: Math.max(0, height * 2)
                                     spacing: 2
                                     boundsBehavior: Flickable.StopAtBounds
                                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }

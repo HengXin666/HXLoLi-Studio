@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+## [1.3.7] - 2026-12-20
+
+### 性能 (#58)
+
+- 本地歌照自己的索引 (`local-index.json`, 格式升到 2) 直接上屏, 不再先遍历目录; 后台再核对一遍, 只有新增或改过 (大小, 修改时间) 的文件才用 TagLib 解析, 有变化才换上新结果
+- 盯着音乐文件夹, 里面有增删改名时防抖 1.5 秒后在后台核对, 不用手动刷新
+- 往下滚到本地歌不再边滚边冒: 列表上下各预建两屏的行, 小封面按显示尺寸 (80px) 存且按内容去重, 缓存里有的封面直接显示不淡入, 缺图的音符图标按需异步建. 实测滚动时 >33 ms 的帧从 4 帧降到 0
+- 性能记录列出每个超过 33 ms 的帧; `tools/perf-switch.sh --covers=K` 用 K 张不同封面量滚动
+
 ## [1.3.6] - 2026-12-20
 
 ### 性能 (#56)
@@ -185,7 +194,8 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.6...HEAD
+[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.7...HEAD
+[1.3.7]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.6...v1.3.7
 [1.3.6]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.5...v1.3.6
 [1.3.5]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.4...v1.3.5
 [1.3.4]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.3...v1.3.4

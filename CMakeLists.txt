@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(hxloli-studio VERSION 1.3.6 LANGUAGES C CXX)
+project(hxloli-studio VERSION 1.3.7 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -63,7 +63,9 @@ target_link_libraries(hxdl_lyrics PUBLIC Qt6::Gui Qt6::Network Qt6::WebSockets Z
 add_library(hxdl_player STATIC
     src/library/library.cpp
     src/library/library.h
+    src/library/local_index.cpp
     src/library/local_scan.cpp
+    src/library/local_scan.h
     src/player/player.cpp
     src/player/player.h
     src/player/level_meter.cpp

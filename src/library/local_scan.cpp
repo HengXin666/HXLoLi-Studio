@@ -1,6 +1,7 @@
-// 本地歌曲扫描 (见 library.h scanMusicDirs), 在扫描线程里跑
-#include "library/library.h"
+// 本地歌曲扫描 (见 local_scan.h scanMusicDirs), 在扫描线程里跑
+#include "library/local_scan.h"
 
+#include <QBuffer>
 #include <QCollator>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -9,11 +10,9 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
-#include <QHash>
 #include <QImage>
 #include <QImageReader>
-#include <QJsonDocument>
-#include <QJsonObject>
+#include <QMutex>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSet>
@@ -30,262 +29,302 @@ namespace hxdl {
 
 namespace {
 
-constexpr int kIndexVersion = 1;
-constexpr int kThumb = 96;
+// 小封面边长: 同 Cover.qml 列表行的 sourceSize (size 40 的两倍), 解码时不用再缩放
+constexpr int kThumb = 80;
 
 const QStringList kAudioExt{QStringLiteral("mp3"), QStringLiteral("flac"), QStringLiteral("m4a"),
                             QStringLiteral("ogg"), QStringLiteral("opus"), QStringLiteral("wav"),
                             QStringLiteral("aac"), QStringLiteral("ape"),  QStringLiteral("wma")};
 
-// local-index.json 里一首歌: 文件没变 (大小与修改时间) 就不再用 TagLib 打开
-struct Indexed {
-    qint64 size = 0;
-    qint64 mtime = 0;
-    QString title, artist, album;
-    qint64 durationMs = 0;
-    bool embedded = false; // 有内嵌封面 (covers/<id>.img)
+QString contentHash(const QByteArray &data) {
+    return QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha1).toHex().left(16));
+}
+
+bool saveAtomic(const QString &path, const QByteArray &data) {
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile f(path);
+    return f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.commit();
+}
+
+// 封面与小封面所在的缓存目录, 以及这一轮已确认存在的文件
+struct ArtCache {
+    QString covers, thumbs;
+    QHash<QString, bool> present;
+    int made = 0;
+
+    bool exists(const QString &p) {
+        if (p.isEmpty())
+            return false;
+        auto it = present.find(p);
+        if (it == present.end())
+            it = present.insert(p, QFileInfo(p).size() > 0);
+        return *it;
+    }
+
+    // 小封面按图的内容命名: 同一张图 (同一张专辑) 只有一个文件, 列表里也只解码一次;
+    // 解码时就缩到短边 kThumb, 再居中裁成方形
+    QString thumb(const QByteArray &data) {
+        const QString path = thumbs + QLatin1Char('/') + contentHash(data) + QStringLiteral("-%1.jpg").arg(kThumb);
+        if (exists(path))
+            return path;
+        QBuffer buf;
+        buf.setData(data);
+        buf.open(QIODevice::ReadOnly);
+        QImageReader r(&buf);
+        r.setAutoTransform(true);
+        const QSize s = r.size();
+        if (s.isValid() && std::min(s.width(), s.height()) > kThumb) {
+            const double k = double(kThumb) / std::min(s.width(), s.height());
+            r.setScaledSize(QSize(std::max(kThumb, qRound(s.width() * k)), std::max(kThumb, qRound(s.height() * k))));
+        }
+        QImage img = r.read();
+        if (img.isNull())
+            return {};
+        const int side = std::min(img.width(), img.height());
+        img = img.copy((img.width() - side) / 2, (img.height() - side) / 2, side, side);
+        if (side != kThumb)
+            img = img.scaled(kThumb, kThumb, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        QByteArray jpeg;
+        QBuffer out(&jpeg);
+        out.open(QIODevice::WriteOnly);
+        if (!img.convertToFormat(QImage::Format_RGB32).save(&out, "JPEG", 85) || !saveAtomic(path, jpeg))
+            return {};
+        present.insert(path, true);
+        ++made;
+        return path;
+    }
+
+    // 内嵌封面按内容存一份, 同一张图的歌共用
+    QString art(const QByteArray &data) {
+        const QString path = covers + QLatin1Char('/') + contentHash(data) + QStringLiteral(".img");
+        if (exists(path))
+            return path;
+        if (!saveAtomic(path, data))
+            return {};
+        present.insert(path, true);
+        return path;
+    }
 };
 
-QHash<QString, Indexed> readIndex(const QString &path) {
-    QHash<QString, Indexed> out;
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly))
-        return out;
-    const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
-    if (root.value(QLatin1String("version")).toInt() != kIndexVersion)
-        return out;
-    const QJsonObject files = root.value(QLatin1String("files")).toObject();
-    for (auto it = files.begin(); it != files.end(); ++it) {
-        const QJsonObject o = it.value().toObject();
-        out.insert(it.key(),
-                   Indexed{qint64(o.value(QLatin1String("size")).toDouble()),
-                           qint64(o.value(QLatin1String("mtime")).toDouble()),
-                           o.value(QLatin1String("title")).toString(), o.value(QLatin1String("artist")).toString(),
-                           o.value(QLatin1String("album")).toString(),
-                           qint64(o.value(QLatin1String("duration")).toDouble()),
-                           o.value(QLatin1String("embedded")).toBool()});
-    }
-    return out;
-}
-
-void writeIndex(const QString &path, const QHash<QString, Indexed> &index) {
-    QJsonObject files;
-    for (auto it = index.begin(); it != index.end(); ++it) {
-        const Indexed &e = it.value();
-        files.insert(it.key(), QJsonObject{{QStringLiteral("size"), double(e.size)},
-                                           {QStringLiteral("mtime"), double(e.mtime)},
-                                           {QStringLiteral("title"), e.title},
-                                           {QStringLiteral("artist"), e.artist},
-                                           {QStringLiteral("album"), e.album},
-                                           {QStringLiteral("duration"), double(e.durationMs)},
-                                           {QStringLiteral("embedded"), e.embedded}});
-    }
-    QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly))
-        return;
-    f.write(QJsonDocument(QJsonObject{{QStringLiteral("version"), kIndexVersion}, {QStringLiteral("files"), files}})
-                .toJson(QJsonDocument::Compact));
-    f.commit();
-}
-
-// 内嵌封面写进缓存 (按曲目 id), 已有就不再写
-QString embeddedCover(TagLib::FileRef &f, const QString &dir, const QString &id) {
-    const QString path = dir + QLatin1Char('/') + id + QStringLiteral(".img");
-    if (QFileInfo(path).size() > 0)
-        return path;
+QByteArray pictureOf(TagLib::FileRef &f) {
     const auto pics = f.complexProperties("PICTURE");
     for (const auto &pic : pics) {
         const auto it = pic.find("data");
         if (it == pic.end())
             continue;
         const TagLib::ByteVector data = it->second.toByteVector();
-        if (data.isEmpty())
-            continue;
-        QDir().mkpath(dir);
-        QSaveFile out(path);
-        if (out.open(QIODevice::WriteOnly) && out.write(data.data(), qint64(data.size())) == qint64(data.size()) &&
-            out.commit())
-            return path;
+        if (!data.isEmpty())
+            return QByteArray(data.data(), qsizetype(data.size()));
     }
     return {};
-}
-
-// 列表与侧栏用的小封面: 解码时就缩到短边 kThumb, 再居中裁成方形; 按源图路径命名, 同目录共用的 cover.jpg 只做一张;
-// 源图比缩略图新时重做
-QString thumbnail(const QString &src, const QString &dir, int *made) {
-    if (src.isEmpty())
-        return {};
-    const QString path =
-        dir + QLatin1Char('/') +
-        QString::fromLatin1(QCryptographicHash::hash(src.toUtf8(), QCryptographicHash::Sha1).toHex().left(16)) +
-        QStringLiteral(".jpg");
-    const QFileInfo out(path);
-    if (out.size() > 0 && out.lastModified() >= QFileInfo(src).lastModified())
-        return path;
-    QImageReader r(src);
-    r.setAutoTransform(true);
-    const QSize s = r.size();
-    if (s.isValid() && std::min(s.width(), s.height()) > kThumb) {
-        const double k = double(kThumb) / std::min(s.width(), s.height());
-        r.setScaledSize(QSize(std::max(kThumb, qRound(s.width() * k)), std::max(kThumb, qRound(s.height() * k))));
-    }
-    QImage img = r.read();
-    if (img.isNull())
-        return {};
-    const int side = std::min(img.width(), img.height());
-    img = img.copy((img.width() - side) / 2, (img.height() - side) / 2, side, side);
-    if (side > kThumb)
-        img = img.scaled(kThumb, kThumb, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-    QDir().mkpath(dir);
-    QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly) || !img.convertToFormat(QImage::Format_RGB32).save(&f, "JPEG", 85) || !f.commit())
-        return {};
-    ++*made;
-    return path;
 }
 
 QString tagString(const TagLib::String &s) {
     return QString::fromStdWString(s.toWString()).trimmed();
 }
 
-} // namespace
+// 新文件或变了的文件: 用 TagLib 读标签, 时长与内嵌封面; 没有标签时按 "歌手 - 歌名" 拆文件名
+void parse(LocalEntry &e, const QString &base, ArtCache &cache) {
+    LibraryTrack &t = e.track;
+    const int dash = base.indexOf(QStringLiteral(" - "));
+    t.artist = dash > 0 ? base.left(dash).trimmed() : QString();
+    t.title = dash > 0 ? base.mid(dash + 3).trimmed() : base;
+    TagLib::FileRef f(QFile::encodeName(t.audio).constData(), true, TagLib::AudioProperties::Fast);
+    if (f.isNull())
+        return;
+    if (const TagLib::Tag *tag = f.tag()) {
+        if (const QString v = tagString(tag->title()); !v.isEmpty())
+            t.title = v;
+        if (const QString v = tagString(tag->artist()); !v.isEmpty())
+            t.artist = v;
+        e.tagAlbum = tagString(tag->album());
+    }
+    if (const TagLib::AudioProperties *ap = f.audioProperties())
+        t.durationMs = ap->lengthInMilliseconds();
+    if (const QByteArray pic = pictureOf(f); !pic.isEmpty()) {
+        e.art = cache.art(pic);
+        t.thumb = e.art.isEmpty() ? QString() : cache.thumb(pic);
+    }
+}
 
-QVector<LibraryTrack> scanMusicDirs(const QStringList &dirs, const QString &cacheRoot) {
-    QElapsedTimer clock;
-    clock.start();
-    const QString coverCache = cacheRoot + QStringLiteral("/covers");
-    const QString thumbCache = cacheRoot + QStringLiteral("/thumbs");
-    const QString indexPath = cacheRoot + QStringLiteral("/local-index.json");
-    const QHash<QString, Indexed> old = readIndex(indexPath);
-    QHash<QString, Indexed> index;
-    QHash<QString, QStringList> dirFiles; // 每个目录只列一次, 找歌词与同名封面
-    QHash<QString, QString> thumbOf;      // 源图 -> 小封面
-    int reused = 0, read = 0, thumbs = 0;
-
-    QVector<LibraryTrack> out;
-    QSet<QString> seen;
-    for (const QString &root : dirs) {
-        QDirIterator it(root, QDir::Files, QDirIterator::Subdirectories | QDirIterator::FollowSymlinks);
-        while (it.hasNext()) {
-            const QFileInfo fi(it.next());
-            if (!kAudioExt.contains(fi.suffix().toLower()))
-                continue;
-            const QString path = fi.canonicalFilePath();
-            if (seen.contains(path))
-                continue;
-            seen.insert(path);
-            LibraryTrack t;
-            t.origin = Origin::Local;
-            t.id =
-                QStringLiteral("local-") +
-                QString::fromLatin1(QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Sha1).toHex().left(12));
-            t.audio = path;
-            t.folder = fi.dir().dirName();
-            t.addedAt = fi.lastModified().toMSecsSinceEpoch();
-            const QString base = fi.completeBaseName();
-            const QString embeddedPath = coverCache + QLatin1Char('/') + t.id + QStringLiteral(".img");
-
-            Indexed e;
-            const auto hit = old.constFind(path);
-            if (hit != old.constEnd() && hit->size == fi.size() && hit->mtime == t.addedAt &&
-                (!hit->embedded || QFileInfo(embeddedPath).size() > 0)) {
-                e = *hit;
-                ++reused;
-            } else {
-                ++read;
-                e.size = fi.size();
-                e.mtime = t.addedAt;
-                const int dash = base.indexOf(QStringLiteral(" - "));
-                e.artist = dash > 0 ? base.left(dash).trimmed() : QString();
-                e.title = dash > 0 ? base.mid(dash + 3).trimmed() : base;
-                // 文件换过: 旧的内嵌封面不能再用
-                if (hit != old.constEnd())
-                    QFile::remove(embeddedPath);
-                TagLib::FileRef f(QFile::encodeName(path).constData(), true, TagLib::AudioProperties::Fast);
-                if (!f.isNull()) {
-                    if (const TagLib::Tag *tag = f.tag()) {
-                        if (const QString v = tagString(tag->title()); !v.isEmpty())
-                            e.title = v;
-                        if (const QString v = tagString(tag->artist()); !v.isEmpty())
-                            e.artist = v;
-                        e.album = tagString(tag->album());
-                    }
-                    if (const TagLib::AudioProperties *ap = f.audioProperties())
-                        e.durationMs = ap->lengthInMilliseconds();
-                    e.embedded = !embeddedCover(f, coverCache, t.id).isEmpty();
-                }
-            }
-            index.insert(path, e);
-            t.title = e.title;
-            t.artist = e.artist;
-            t.album = e.album.isEmpty() ? t.folder : e.album;
-            t.durationMs = e.durationMs;
-            t.cover = e.embedded ? embeddedPath : QString();
-            t.group = t.folder;
-
-            const QDir dir = fi.dir();
-            auto names = dirFiles.find(dir.absolutePath());
-            if (names == dirFiles.end())
-                names = dirFiles.insert(dir.absolutePath(), dir.entryList(QDir::Files, QDir::Name));
-            // 歌词: 名.ass 为默认, 名.<标签>.ass 为其它版本
-            const QRegularExpression re(QStringLiteral("^") + QRegularExpression::escape(base) +
-                                            QStringLiteral("(?:\\.(.+))?\\.ass$"),
-                                        QRegularExpression::CaseInsensitiveOption);
-            for (const QString &name : std::as_const(*names)) {
-                if (!name.endsWith(QLatin1String(".ass"), Qt::CaseInsensitive))
-                    continue;
-                const auto m = re.match(name);
-                if (!m.hasMatch())
-                    continue;
-                const QString label = m.captured(1);
-                LyricRef r{label.isEmpty() ? QStringLiteral("default") : label,
-                           label.isEmpty() ? QStringLiteral("歌词") : label, dir.absoluteFilePath(name), QString()};
-                if (label.isEmpty())
-                    t.lyrics.prepend(r);
-                else
-                    t.lyrics << r;
-            }
-            if (t.cover.isEmpty()) {
-                for (const QString &c :
-                     {base + QStringLiteral(".jpg"), base + QStringLiteral(".png"), base + QStringLiteral(".webp"),
-                      QStringLiteral("cover.jpg"), QStringLiteral("cover.png"), QStringLiteral("folder.jpg"),
-                      QStringLiteral("folder.png")}) {
-                    if (names->contains(c)) {
-                        t.cover = dir.absoluteFilePath(c);
-                        break;
-                    }
-                }
-            }
-            auto th = thumbOf.find(t.cover);
-            if (th == thumbOf.end())
-                th = thumbOf.insert(t.cover, thumbnail(t.cover, thumbCache, &thumbs));
-            t.thumb = *th;
-            out << t;
+// 歌词 (名.ass 为默认, 名.<标签>.ass 为其它版本) 与没有内嵌封面时的同目录图片
+void sidecars(LibraryTrack &t, const QString &base, const QDir &dir, const QStringList &names) {
+    const QRegularExpression re(QStringLiteral("^") + QRegularExpression::escape(base) +
+                                    QStringLiteral("(?:\\.(.+))?\\.ass$"),
+                                QRegularExpression::CaseInsensitiveOption);
+    for (const QString &name : names) {
+        if (!name.endsWith(QLatin1String(".ass"), Qt::CaseInsensitive))
+            continue;
+        const auto m = re.match(name);
+        if (!m.hasMatch())
+            continue;
+        const QString label = m.captured(1);
+        LyricRef r{label.isEmpty() ? QStringLiteral("default") : label,
+                   label.isEmpty() ? QStringLiteral("歌词") : label, dir.absoluteFilePath(name), QString()};
+        if (label.isEmpty())
+            t.lyrics.prepend(r);
+        else
+            t.lyrics << r;
+    }
+    if (!t.cover.isEmpty())
+        return;
+    for (const QString &c : {base + QStringLiteral(".jpg"), base + QStringLiteral(".png"),
+                             base + QStringLiteral(".webp"), QStringLiteral("cover.jpg"), QStringLiteral("cover.png"),
+                             QStringLiteral("folder.jpg"), QStringLiteral("folder.png")}) {
+        if (names.contains(c)) {
+            t.cover = dir.absoluteFilePath(c);
+            return;
         }
     }
-    if (read > 0 || index.size() != old.size())
-        writeIndex(indexPath, index);
+}
 
-    // 同 TrackFilter 的默认顺序: 按分组 (文件夹) 再按歌名
+// 同 TrackFilter 的默认顺序: 按分组 (文件夹) 再按歌名
+void sortDefault(QVector<LocalEntry> &entries) {
     QCollator coll;
     std::vector<std::pair<QCollatorSortKey, QCollatorSortKey>> keys;
-    keys.reserve(out.size());
-    for (const LibraryTrack &t : std::as_const(out))
-        keys.emplace_back(coll.sortKey(t.group), coll.sortKey(t.title));
-    QList<int> order(out.size());
+    keys.reserve(entries.size());
+    for (const LocalEntry &e : std::as_const(entries))
+        keys.emplace_back(coll.sortKey(e.track.group), coll.sortKey(e.track.title));
+    QList<int> order(entries.size());
     std::iota(order.begin(), order.end(), 0);
     std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
         if (const int c = keys[a].first.compare(keys[b].first))
             return c < 0;
         return keys[a].second.compare(keys[b].second) < 0;
     });
-    QVector<LibraryTrack> sorted;
-    sorted.reserve(out.size());
+    QVector<LocalEntry> sorted;
+    sorted.reserve(entries.size());
     for (int i : std::as_const(order))
-        sorted << std::move(out[i]);
-    qInfo("[library] local scan: %lld files, %d reused from index, %d read with TagLib, %d thumbnails made, %lld ms",
-          qlonglong(sorted.size()), reused, read, thumbs, qlonglong(clock.elapsed()));
-    return sorted;
+        sorted << std::move(entries[i]);
+    entries = std::move(sorted);
+}
+
+// 删掉索引不再引用的封面与小封面 (换过的图, 删掉的歌)
+void dropUnused(const QString &dir, const QSet<QString> &used) {
+    for (const QFileInfo &f : QDir(dir).entryInfoList(QDir::Files))
+        if (!used.contains(f.absoluteFilePath()))
+            QFile::remove(f.absoluteFilePath());
+}
+
+} // namespace
+
+LocalScan scanMusicDirs(const QStringList &dirs, const QString &cacheRoot, const std::optional<LocalIndex> &old) {
+    // 封面按内容共用, 两轮同时跑会互相清掉对方刚写的文件
+    static QMutex one;
+    QMutexLocker lock(&one);
+    QElapsedTimer clock;
+    clock.start();
+    ArtCache cache{cacheRoot + QStringLiteral("/covers"), cacheRoot + QStringLiteral("/thumbs"), {}, 0};
+    QHash<QString, const LocalEntry *> prev;
+    if (old)
+        for (const LocalEntry &e : old->entries)
+            prev.insert(e.track.audio, &e);
+
+    LocalIndex index;
+    index.dirs = dirs;
+    LocalScan res;
+    QHash<QString, QStringList> dirFiles; // 每个目录只列一次, 找歌词与同名封面
+    QSet<QString> seen;
+    int imagesRead = 0;
+    for (const QString &root : dirs) {
+        if (QFileInfo(root).isDir())
+            res.dirs << QDir(root).absolutePath();
+        QDirIterator it(root, QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot,
+                        QDirIterator::Subdirectories | QDirIterator::FollowSymlinks);
+        while (it.hasNext()) {
+            const QFileInfo fi = it.nextFileInfo();
+            if (fi.isDir()) {
+                res.dirs << fi.absoluteFilePath();
+                continue;
+            }
+            if (!kAudioExt.contains(fi.suffix().toLower()))
+                continue;
+            const QString path = fi.canonicalFilePath();
+            if (seen.contains(path))
+                continue;
+            seen.insert(path);
+            LocalEntry e;
+            LibraryTrack &t = e.track;
+            t.origin = Origin::Local;
+            t.audio = path;
+            t.folder = fi.dir().dirName();
+            t.group = t.folder;
+            t.addedAt = fi.lastModified().toMSecsSinceEpoch();
+            e.size = fi.size();
+            const QString base = fi.completeBaseName();
+
+            const LocalEntry *hit = prev.value(path);
+            if (hit && hit->size == e.size && hit->track.addedAt == t.addedAt &&
+                (hit->art.isEmpty() ||
+                 (cache.exists(hit->art) && (hit->track.thumb.isEmpty() || cache.exists(hit->track.thumb))))) {
+                t.id = hit->track.id;
+                t.title = hit->track.title;
+                t.artist = hit->track.artist;
+                t.durationMs = hit->track.durationMs;
+                e.tagAlbum = hit->tagAlbum;
+                e.art = hit->art;
+                if (!e.art.isEmpty())
+                    t.thumb = hit->track.thumb;
+                ++res.unchanged;
+            } else {
+                t.id = QStringLiteral("local-") +
+                       QString::fromLatin1(
+                           QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Sha1).toHex().left(12));
+                parse(e, base, cache);
+                ++res.parsed;
+            }
+            t.album = e.tagAlbum.isEmpty() ? t.folder : e.tagAlbum;
+            t.cover = e.art;
+
+            const QDir dir = fi.dir();
+            auto names = dirFiles.find(dir.absolutePath());
+            if (names == dirFiles.end())
+                names = dirFiles.insert(dir.absolutePath(), dir.entryList(QDir::Files, QDir::Name));
+            sidecars(t, base, dir, *names);
+            if (e.art.isEmpty() && !t.cover.isEmpty()) {
+                // 同目录图片: 每张只看一次, 没变就用上次的小封面
+                auto img = index.images.find(t.cover);
+                if (img == index.images.end()) {
+                    const QFileInfo ci(t.cover);
+                    LocalImage li{ci.size(), ci.lastModified().toMSecsSinceEpoch(), QString()};
+                    const LocalImage was = old ? old->images.value(t.cover) : LocalImage{};
+                    if (was.size == li.size && was.mtime == li.mtime && cache.exists(was.thumb)) {
+                        li.thumb = was.thumb;
+                    } else {
+                        QFile f(t.cover);
+                        li.thumb = f.open(QIODevice::ReadOnly) ? cache.thumb(f.readAll()) : QString();
+                        ++imagesRead;
+                    }
+                    img = index.images.insert(t.cover, li);
+                }
+                t.thumb = img->thumb;
+            }
+            index.entries << std::move(e);
+        }
+    }
+    for (auto it = prev.keyBegin(); it != prev.keyEnd(); ++it)
+        res.removed += seen.contains(*it) ? 0 : 1;
+    sortDefault(index.entries);
+    res.tracks.reserve(index.entries.size());
+    for (const LocalEntry &e : std::as_const(index.entries))
+        res.tracks << e.track;
+
+    bool same = old && old->dirs == dirs && old->entries.size() == index.entries.size() && imagesRead == 0;
+    for (qsizetype i = 0; same && i < index.entries.size(); ++i)
+        same = old->entries[i].track == index.entries[i].track && old->entries[i].size == index.entries[i].size;
+    if (!same) {
+        writeLocalIndex(cacheRoot, index);
+        QSet<QString> used;
+        for (const LocalEntry &e : std::as_const(index.entries))
+            used << e.art << e.track.thumb;
+        for (const LocalImage &li : std::as_const(index.images))
+            used << li.thumb;
+        dropUnused(cache.covers, used);
+        dropUnused(cache.thumbs, used);
+    }
+    qInfo("[library] local verify: %d unchanged, %d parsed, %d removed, %lld ms (%lld tracks, %d thumbnails made)",
+          res.unchanged, res.parsed, res.removed, qlonglong(clock.elapsed()), qlonglong(res.tracks.size()), cache.made);
+    return res;
 }
 
 } // namespace hxdl

@@ -1,5 +1,5 @@
-// 曲库: 博客音乐库的 playlist.json (远程) 加本机目录里的歌 (本地). 只读快照; 本地歌要用到时才扫,
-// 第一次扫完接在远程后面 (appended), 之后的刷新整体替换 (changed)
+// 曲库: 博客音乐库的 playlist.json (远程) 加本机目录里的歌 (本地). 只读快照; 本地歌要用到时才载入,
+// 先照上次的索引接在远程后面 (appended), 再在后台核对目录, 有出入时整体替换 (changed)
 #pragma once
 
 #include "bridge/protocol.h"
@@ -8,7 +8,9 @@
 #include <QUrl>
 #include <QVector>
 
+class QFileSystemWatcher;
 class QNetworkAccessManager;
+class QTimer;
 
 namespace hxdl {
 
@@ -20,6 +22,7 @@ struct LyricRef {
     QString label;
     QString assPath;
     QString detailId; // 远程: static/info/<detailId>.json
+    bool operator==(const LyricRef &) const = default;
 };
 
 struct LibraryTrack {
@@ -37,6 +40,7 @@ struct LibraryTrack {
     QString cover;    // 远程: 相对路径; 本地: 绝对路径 (可选)
     QString thumb;    // 本地: 列表与侧栏用的小封面, 绝对路径 (可选)
     QVector<LyricRef> lyrics;
+    bool operator==(const LibraryTrack &) const = default;
 };
 
 // 远程音乐库的版本与节点, 与博客 deskLyricsBridge.ts 发的 cdn 字段一致
@@ -53,7 +57,7 @@ public:
 
     // 重取远程; 本地已经扫过或 rescanLocal 时也重扫本地
     void refresh(bool rescanLocal = false);
-    // 第一次调用时开始扫本地目录, 之后不再重复
+    // 第一次调用时载入本地歌并开始监视目录, 之后不再重复
     void loadLocal();
     bool scanning() const { return scanning_; }
     void setMusicDirs(const QStringList &dirs);
@@ -84,7 +88,10 @@ signals:
 private:
     void resolveTag();
     void loadPlaylist();
-    void scanLocal();
+    // quiet: 后台核对 (目录变了), 不显示扫描状态
+    void scanLocal(bool quiet = false);
+    void applyLocal(QVector<LibraryTrack> found, bool verified);
+    void watch(const QStringList &dirs);
     void publish();
     QVector<LibraryTrack> parsePlaylist(const QByteArray &json) const;
 
@@ -100,11 +107,9 @@ private:
     bool localWanted_ = false;
     bool localPublished_ = false; // tracks_ 里已有本地这一段
     bool scanning_ = false;
+    // 本地歌载入后才建: 目录有增删时等一会再核对
+    QFileSystemWatcher *watcher_ = nullptr;
+    QTimer *settle_ = nullptr;
 };
-
-// 本地扫描: 音频文件配同名 .ass (以及 "名.标签.ass"); 标题, 歌手, 专辑, 时长与内嵌封面用 TagLib 读,
-// 没有标签时按 "歌手 - 歌名" 拆文件名; 封面依次取内嵌 (存进 cacheRoot/covers), 同名图片, cover.* / folder.*;
-// 小封面写进 cacheRoot/thumbs. 标签按路径, 大小与修改时间缓存在 cacheRoot/local-index.json, 没变的文件不再打开
-QVector<LibraryTrack> scanMusicDirs(const QStringList &dirs, const QString &cacheRoot);
 
 } // namespace hxdl
