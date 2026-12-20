@@ -101,6 +101,9 @@ void PerfTrace::attach(QQuickWindow *win) {
     // 渲染线程上直接记时刻; 窗口内再请求下一帧
     connect(win, &QQuickWindow::frameSwapped, this, [this] { onFrame(); }, Qt::DirectConnection);
     QQmlProperty(win, QStringLiteral("page")).connectNotifySignal(this, SLOT(onPage()));
+    // HXDL_PERF_SHOT_AFTER=<ms>: 不跑脚本时过这么久存一张 (如用 --open 打开文章后看编辑器)
+    if (const int after = qEnvironmentVariableIntValue("HXDL_PERF_SHOT_AFTER"); after > 0)
+        QTimer::singleShot(after, this, [this] { shot(QStringLiteral("after")); });
 }
 
 void PerfTrace::onFrame() {
