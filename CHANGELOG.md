@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-20
+
+### 性能 (#56)
+
+- 启动时只上屏博客曲库; 本地歌在选本地音乐, 搜索, 全部歌曲滚到底, 上次播放的是本地歌或改了文件夹时才扫, 扫完接在博客曲库后面, 滚动位置不跳
+- 本地扫描结果按 路径 + 大小 + 修改时间缓存在 `~/.cache/hxloli-studio/local-index.json`, 没变的文件不再读标签; 列表与侧栏用 96px 小封面 (`thumbs/`); 排序键与搜索文本每首只算一次
+- 曲目列表复用行, 悬停播放键与正在播放标记按需建
+- 音乐与写作切换: 内容区一次定好位置与大小, 侧栏与播放条只平移与淡入淡出, 不再逐帧重排曲目行或编辑器; 编辑器等换页动画放完才建. 实测第一次切换的 >33 ms 帧从 6 到 8 帧降到 0
+- `HXDL_PERF_LOG` / `HXDL_PERF_SCRIPT` 性能记录与 `tools/perf-switch.sh`
+
 ## [1.3.5] - 2026-12-15
 
 ### 修复
@@ -175,7 +185,8 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.5...HEAD
+[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.6...HEAD
+[1.3.6]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.5...v1.3.6
 [1.3.5]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.4...v1.3.5
 [1.3.4]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.2...v1.3.3
