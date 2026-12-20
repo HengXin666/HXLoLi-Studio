@@ -63,6 +63,7 @@ target_link_libraries(hxdl_lyrics PUBLIC Qt6::Gui Qt6::Network Qt6::WebSockets Z
 add_library(hxdl_player STATIC
     src/library/library.cpp
     src/library/library.h
+    src/library/local_scan.cpp
     src/player/player.cpp
     src/player/player.h
     src/player/level_meter.cpp

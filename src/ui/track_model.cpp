@@ -13,6 +13,8 @@ TrackModel::TrackModel(Library *lib, Player *player, QObject *parent)
     : QAbstractListModel(parent), lib_(lib), player_(player) {
     connect(lib_, &Library::changed, this, [this] {
         beginResetModel();
+        keys_.clear();
+        addKeys(0);
         rows_ = int(lib_->tracks().size());
         current_ = player_->current();
         endResetModel();
@@ -22,6 +24,8 @@ TrackModel::TrackModel(Library *lib, Player *player, QObject *parent)
         const int n = int(lib_->tracks().size());
         if (first != rows_) { // 不该发生: 按整份替换处理
             beginResetModel();
+            keys_.clear();
+            addKeys(0);
             rows_ = n;
             current_ = player_->current();
             endResetModel();
@@ -29,6 +33,7 @@ TrackModel::TrackModel(Library *lib, Player *player, QObject *parent)
         }
         if (n <= first)
             return;
+        addKeys(first); // 代理在 endInsertRows 里就要过滤新行
         beginInsertRows({}, first, n - 1);
         rows_ = n;
         current_ = player_->current();
@@ -41,6 +46,20 @@ TrackModel::TrackModel(Library *lib, Player *player, QObject *parent)
             if (r >= 0 && r < rowCount())
                 emit dataChanged(index(r), index(r), {Current});
     });
+}
+
+void TrackModel::addKeys(int from) {
+    const auto &all = lib_->tracks();
+    keys_.erase(keys_.begin() + std::min<qsizetype>(from, qsizetype(keys_.size())), keys_.end());
+    keys_.reserve(size_t(all.size()));
+    for (int i = from; i < all.size(); ++i) {
+        const LibraryTrack &t = all[i];
+        keys_.push_back(RowKeys{
+            collator_.sortKey(t.title), collator_.sortKey(t.artist), collator_.sortKey(t.album),
+            collator_.sortKey(t.folder), collator_.sortKey(t.artist.isEmpty() ? QStringLiteral("未知歌手") : t.artist),
+            QString(t.title + QLatin1Char(' ') + t.artist + QLatin1Char(' ') + t.group + QLatin1Char(' ') + t.album)
+                .toLower()});
+    }
 }
 
 int TrackModel::rowCount(const QModelIndex &parent) const {
@@ -59,15 +78,13 @@ QVariant TrackModel::data(const QModelIndex &index, int role) const {
     case Album: return t.origin == Origin::Local ? t.album : t.group; // 列表里 "专辑 / 番剧" 一列
     case Folder: return t.folder;
     case Local: return t.origin == Origin::Local;
-    case Cover: return lib_->coverUrl(t);
+    case Cover: return lib_->thumbUrl(t);
     case LyricCount: return int(t.lyrics.size());
     case LibIndex: return index.row();
     case Current: return index.row() == current_;
     case Duration: return t.durationMs;
     case AddedAt: return t.addedAt;
-    case SearchText:
-        return QString(t.title + QLatin1Char(' ') + t.artist + QLatin1Char(' ') + t.group + QLatin1Char(' ') + t.album)
-            .toLower();
+    case SearchText: return keys_[size_t(index.row())].hay;
     default: return {};
     }
 }
@@ -80,7 +97,7 @@ QHash<int, QByteArray> TrackModel::roleNames() const {
 }
 
 TrackFilter::TrackFilter(TrackModel *src, Library *lib, Player *player, QObject *parent)
-    : QSortFilterProxyModel(parent), lib_(lib), player_(player) {
+    : QSortFilterProxyModel(parent), src_(src), lib_(lib), player_(player) {
     setSourceModel(src);
     setDynamicSortFilter(false); // 只在换排序方式与曲库刷新时排, 播放中不动
     connect(this, &QAbstractItemModel::modelReset, this, &TrackFilter::countChanged);
@@ -125,6 +142,7 @@ void TrackFilter::setQuery(const QString &q) {
         lib_->loadLocal();
     beginFilterChange();
     query_ = q;
+    words_ = q.toLower().split(QLatin1Char(' '), Qt::SkipEmptyParts);
     endFilterChange(Direction::Rows);
     emit filterChanged();
 }
@@ -205,27 +223,36 @@ bool TrackFilter::filterAcceptsRow(int row, const QModelIndex &parent) const {
         return false;
     if (!group_.isEmpty() && groupOf(t) != group_)
         return false;
-    if (query_.isEmpty())
+    if (words_.isEmpty())
         return true;
-    const QString hay = sourceModel()->index(row, 0).data(TrackModel::SearchText).toString();
-    const auto words = query_.toLower().split(QLatin1Char(' '), Qt::SkipEmptyParts);
-    return std::all_of(words.begin(), words.end(), [&](const QString &w) { return hay.contains(w); });
+    const QString &hay = src_->keys(row).hay;
+    return std::all_of(words_.begin(), words_.end(), [&](const QString &w) { return hay.contains(w); });
+}
+
+const QCollatorSortKey &TrackFilter::groupKey(const RowKeys &k) const {
+    switch (groupBy_) {
+    case GroupBy::Album: return k.album;
+    case GroupBy::Artist: return k.artistGroup;
+    case GroupBy::Folder: break;
+    }
+    return k.folder;
 }
 
 bool TrackFilter::lessThan(const QModelIndex &a, const QModelIndex &b) const {
     const auto &all = lib_->tracks();
     const LibraryTrack &x = all[a.row()];
     const LibraryTrack &y = all[b.row()];
-    auto text = [](const QString &p, const QString &q) { return p.localeAwareCompare(q); };
+    const RowKeys &kx = src_->keys(a.row());
+    const RowKeys &ky = src_->keys(b.row());
     switch (sortBy_) {
     case SortBy::Title:
-        if (const int c = text(x.title, y.title))
+        if (const int c = kx.title.compare(ky.title))
             return c < 0;
         break;
     case SortBy::Artist:
-        if (const int c = text(x.artist, y.artist))
+        if (const int c = kx.artist.compare(ky.artist))
             return c < 0;
-        if (const int c = text(x.album, y.album))
+        if (const int c = kx.album.compare(ky.album))
             return c < 0;
         break;
     case SortBy::Added:
@@ -241,9 +268,9 @@ bool TrackFilter::lessThan(const QModelIndex &a, const QModelIndex &b) const {
         if ((x.origin == Origin::Local) != (y.origin == Origin::Local))
             return x.origin != Origin::Local;
         if (x.origin == Origin::Local) {
-            if (const int c = text(groupOf(x), groupOf(y)))
+            if (const int c = groupKey(kx).compare(groupKey(ky)))
                 return c < 0;
-            if (const int c = text(x.title, y.title))
+            if (const int c = kx.title.compare(ky.title))
                 return c < 0;
         }
         break;
@@ -270,7 +297,7 @@ void TrackFilter::rebuildGroups() {
         QVariantMap m = out[*it].toMap();
         m[QStringLiteral("count")] = m.value(QStringLiteral("count")).toInt() + 1;
         if (m.value(QStringLiteral("cover")).toUrl().isEmpty())
-            m[QStringLiteral("cover")] = lib_->coverUrl(t);
+            m[QStringLiteral("cover")] = lib_->thumbUrl(t);
         out[*it] = m;
     }
     if (out != groups_) {

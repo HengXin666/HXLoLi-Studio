@@ -2,14 +2,23 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QCollator>
 #include <QSortFilterProxyModel>
 #include <QVariantList>
+#include <vector>
 
 namespace hxdl {
 
 class Library;
 class Player;
 struct LibraryTrack;
+
+// 每行发布时算一次的排序键与搜索文本, 排序与过滤不再逐次做区域比较与拼串
+struct RowKeys {
+    QCollatorSortKey title, artist, album, folder;
+    QCollatorSortKey artistGroup; // 歌手, 空时为 "未知歌手"
+    QString hay;                  // 歌名 歌手 分组 专辑, 小写
+};
 
 class TrackModel : public QAbstractListModel {
     Q_OBJECT
@@ -35,10 +44,15 @@ public:
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
+    const RowKeys &keys(int row) const { return keys_[size_t(row)]; }
 
 private:
+    void addKeys(int from);
+
     Library *lib_;
     Player *player_;
+    QCollator collator_;
+    std::vector<RowKeys> keys_;
     int rows_ = 0; // 已告诉视图的行数; 曲库先长, 再在 beginInsertRows 与 endInsertRows 之间跟上
     int current_ = -1;
 };
@@ -98,10 +112,13 @@ protected:
 private:
     void rebuildGroups();
     bool originAccepts(bool local) const;
+    const QCollatorSortKey &groupKey(const RowKeys &k) const;
 
+    TrackModel *src_;
     Library *lib_;
     Player *player_;
     QString query_;
+    QStringList words_; // 小写的搜索词
     QString group_;
     int origin_ = 0;
     GroupBy groupBy_ = GroupBy::Folder;

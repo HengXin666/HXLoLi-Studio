@@ -3,10 +3,7 @@
 #include "assets/fetcher.h"
 
 #include <QCoreApplication>
-#include <QCryptographicHash>
-#include <QDateTime>
 #include <QDir>
-#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -17,13 +14,8 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QSaveFile>
-#include <QSet>
 #include <QThread>
 #include <algorithm>
-#include <taglib/fileref.h>
-#include <taglib/tag.h>
-#include <taglib/tpropertymap.h>
-#include <taglib/tvariant.h>
 
 namespace hxdl {
 
@@ -59,10 +51,6 @@ QByteArray readAll(const QString &path) {
 QString str(const QJsonObject &o, const char *k) {
     return o.value(QLatin1String(k)).toString();
 }
-
-const QStringList kAudioExt{QStringLiteral("mp3"), QStringLiteral("flac"), QStringLiteral("m4a"),
-                            QStringLiteral("ogg"), QStringLiteral("opus"), QStringLiteral("wav"),
-                            QStringLiteral("aac"), QStringLiteral("ape"),  QStringLiteral("wma")};
 
 } // namespace
 
@@ -124,6 +112,10 @@ QUrl Library::jsdelivrUrl(const QString &rel) const {
     QUrl u(remote_.cdn.jsdelivr);
     u.setPath(u.path() + rel, QUrl::DecodedMode);
     return u;
+}
+
+QUrl Library::thumbUrl(const LibraryTrack &t) const {
+    return t.thumb.isEmpty() ? coverUrl(t) : QUrl::fromLocalFile(t.thumb);
 }
 
 QUrl Library::coverUrl(const LibraryTrack &t) const {
@@ -240,9 +232,9 @@ void Library::scanLocal() {
     emit status(QStringLiteral("正在扫描本地歌曲"));
     const QStringList dirs = musicDirs_;
     QPointer<Library> self(this);
-    const QString covers = cacheRoot_ + QStringLiteral("/covers");
-    QThread *th = QThread::create([self, token, dirs, covers] {
-        QVector<LibraryTrack> found = scanMusicDirs(dirs, covers);
+    const QString root = cacheRoot_;
+    QThread *th = QThread::create([self, token, dirs, root] {
+        QVector<LibraryTrack> found = scanMusicDirs(dirs, root);
         QMetaObject::invokeMethod(
             qApp,
             [self, token, found = std::move(found)] {
@@ -275,112 +267,6 @@ void Library::publish() {
         tracks_ += localTracks_;
     emit changed();
     emit status(scanning_ ? QStringLiteral("正在扫描本地歌曲") : QString());
-}
-
-namespace {
-
-// 内嵌封面写进缓存 (按曲目 id), 已有就不再写
-QString embeddedCover(TagLib::FileRef &f, const QString &dir, const QString &id) {
-    const QString path = dir + QLatin1Char('/') + id + QStringLiteral(".img");
-    if (QFileInfo(path).size() > 0)
-        return path;
-    const auto pics = f.complexProperties("PICTURE");
-    for (const auto &pic : pics) {
-        const auto it = pic.find("data");
-        if (it == pic.end())
-            continue;
-        const TagLib::ByteVector data = it->second.toByteVector();
-        if (data.isEmpty())
-            continue;
-        if (writeAtomic(path, QByteArray(data.data(), qsizetype(data.size()))))
-            return path;
-    }
-    return {};
-}
-
-QString tagString(const TagLib::String &s) {
-    return QString::fromStdWString(s.toWString()).trimmed();
-}
-
-} // namespace
-
-QVector<LibraryTrack> scanMusicDirs(const QStringList &dirs, const QString &coverCache) {
-    QVector<LibraryTrack> out;
-    QSet<QString> seen;
-    for (const QString &root : dirs) {
-        QDirIterator it(root, QDir::Files, QDirIterator::Subdirectories | QDirIterator::FollowSymlinks);
-        while (it.hasNext()) {
-            const QFileInfo fi(it.next());
-            if (!kAudioExt.contains(fi.suffix().toLower()))
-                continue;
-            const QString path = fi.canonicalFilePath();
-            if (seen.contains(path))
-                continue;
-            seen.insert(path);
-            LibraryTrack t;
-            t.origin = Origin::Local;
-            t.id =
-                QStringLiteral("local-") +
-                QString::fromLatin1(QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Sha1).toHex().left(12));
-            t.audio = path;
-            t.folder = fi.dir().dirName();
-            t.addedAt = fi.lastModified().toMSecsSinceEpoch();
-            const QString base = fi.completeBaseName();
-            const int dash = base.indexOf(QStringLiteral(" - "));
-            t.artist = dash > 0 ? base.left(dash).trimmed() : QString();
-            t.title = dash > 0 ? base.mid(dash + 3).trimmed() : base;
-
-            TagLib::FileRef f(QFile::encodeName(path).constData(), true, TagLib::AudioProperties::Fast);
-            if (!f.isNull()) {
-                if (const TagLib::Tag *tag = f.tag()) {
-                    if (const QString v = tagString(tag->title()); !v.isEmpty())
-                        t.title = v;
-                    if (const QString v = tagString(tag->artist()); !v.isEmpty())
-                        t.artist = v;
-                    t.album = tagString(tag->album());
-                }
-                if (const TagLib::AudioProperties *ap = f.audioProperties())
-                    t.durationMs = ap->lengthInMilliseconds();
-                t.cover = embeddedCover(f, coverCache, t.id);
-            }
-            if (t.album.isEmpty())
-                t.album = t.folder;
-            t.group = t.folder;
-            const QDir dir = fi.dir();
-            // 歌词: 名.ass 为默认, 名.<标签>.ass 为其它版本
-            const QString esc = QRegularExpression::escape(base);
-            const QRegularExpression re(QStringLiteral("^") + esc + QStringLiteral("(?:\\.(.+))?\\.ass$"),
-                                        QRegularExpression::CaseInsensitiveOption);
-            for (const QString &name : dir.entryList({QStringLiteral("*.ass")}, QDir::Files, QDir::Name)) {
-                const auto m = re.match(name);
-                if (!m.hasMatch())
-                    continue;
-                const QString label = m.captured(1);
-                LyricRef r{label.isEmpty() ? QStringLiteral("default") : label,
-                           label.isEmpty() ? QStringLiteral("歌词") : label, dir.absoluteFilePath(name), QString()};
-                if (label.isEmpty())
-                    t.lyrics.prepend(r);
-                else
-                    t.lyrics << r;
-            }
-            if (t.cover.isEmpty()) {
-                for (const QString &c :
-                     {base + QStringLiteral(".jpg"), base + QStringLiteral(".png"), base + QStringLiteral(".webp"),
-                      QStringLiteral("cover.jpg"), QStringLiteral("cover.png"), QStringLiteral("folder.jpg"),
-                      QStringLiteral("folder.png")}) {
-                    if (dir.exists(c)) {
-                        t.cover = dir.absoluteFilePath(c);
-                        break;
-                    }
-                }
-            }
-            out << t;
-        }
-    }
-    std::sort(out.begin(), out.end(), [](const LibraryTrack &a, const LibraryTrack &b) {
-        return a.group == b.group ? a.title.localeAwareCompare(b.title) < 0 : a.group.localeAwareCompare(b.group) < 0;
-    });
-    return out;
 }
 
 } // namespace hxdl
