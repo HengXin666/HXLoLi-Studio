@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [1.3.9] - 2026-12-28
+
+### 界面
+
+- 应用图标换成博客看板娘的 Q版: 戴耳机拿笔写博客, 画风同 HX 其它应用的新图标 (#66)
+
 ## [1.3.8] - 2026-12-20
 
 ### 界面
@@ -207,7 +213,8 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.8...HEAD
+[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.9...HEAD
+[1.3.9]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.8...v1.3.9
 [1.3.8]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.7...v1.3.8
 [1.3.7]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.6...v1.3.7
 [1.3.6]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.5...v1.3.6
