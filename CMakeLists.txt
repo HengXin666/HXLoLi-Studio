@@ -227,7 +227,7 @@ qt_add_qml_module(hxloli-studio
     # 让 qmlcachegen 与 qmllint 认得 import HxUi
     IMPORT_PATH ${hxuiqt_BINARY_DIR}/qml
 )
-# 图标由 tools/make-icons.py 从博客 logo 生成
+# 图标是看板娘 Q版, 登记在 HX-Home wiki/shared/app-icons.md
 qt_add_resources(hxloli-studio "icons"
     PREFIX "/icons"
     BASE assets/icons

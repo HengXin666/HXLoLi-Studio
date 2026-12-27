@@ -7,7 +7,7 @@
 - 浮窗照 HX-Music LyricsWindow.qml: 整屏透明 layer surface + 输入掩码, 歌词框在其中拖动/拖边缩放, 拖到别的屏松手即换屏并钉住; 控制条 (上一首 播放 下一首 重播 | 偏移 -0.5 +0.5 锁 | 居中 铺满 关闭), 右键选歌/歌词版本
 - 浮窗比整首歌最大裁剪范围大时画布按 0.25 档放大 (最多 3 倍), 歌词跟着框变大且清晰; 不放大时与博客逐像素一致
 - 默认 24 fps (同博客 Worker); 托盘: 播放控制, 显示/锁定/层级/显示器, 登录后自启 (--hidden); 单实例, --toggle/--next/--prev/--play/--seek 遥控
-- 图标: tools/make-icons.py 由博客 logo 生成; AppImage: tools/package-appimage.sh (linuxdeploy 收依赖, tools/appimage-prune.py 瘦身并换回系统原件库, appimagetool 打包)
+- 图标: 看板娘 Q版 (HX-Home wiki/shared/app-icons.md); AppImage: tools/package-appimage.sh (linuxdeploy 收依赖, tools/appimage-prune.py 瘦身并换回系统原件库, appimagetool 打包)
 
 ## 未完成 (M4)
 
