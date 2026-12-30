@@ -59,6 +59,13 @@ std::optional<CliOptions> parseCli(const QStringList &args) {
                                   QStringLiteral("n"));
     const QCommandLineOption seek(QStringLiteral("seek"), QStringLiteral("让运行中的实例跳到该毫秒"),
                                   QStringLiteral("ms"));
+    // 桌面歌词浮层: 交给运行中的实例, 打印之后的状态 (on 或 off)
+    const QCommandLineOption lyricsOn(QStringLiteral("lyrics-on"), QStringLiteral("让运行中的实例显示桌面歌词"));
+    const QCommandLineOption lyricsOff(QStringLiteral("lyrics-off"), QStringLiteral("让运行中的实例隐藏桌面歌词"));
+    const QCommandLineOption lyricsToggle(QStringLiteral("lyrics-toggle"),
+                                          QStringLiteral("让运行中的实例切换桌面歌词的显示"));
+    const QCommandLineOption lyricsState(QStringLiteral("lyrics-state"),
+                                         QStringLiteral("打印桌面歌词是否显示 (on/off)"));
     const QCommandLineOption pinOnly(QStringLiteral("pin-only"), QStringLiteral("写完配置就退出"));
     const QCommandLineOption port(QStringLiteral("port"), QStringLiteral("WebSocket 端口 (默认 47821)"),
                                   QStringLiteral("port"));
@@ -72,8 +79,9 @@ std::optional<CliOptions> parseCli(const QStringList &args) {
                                    QStringLiteral("title"));
     const QCommandLineOption open(QStringLiteral("open"), QStringLiteral("在写作页打开相对博客仓库的文件"),
                                   QStringLiteral("file"));
-    p.addOptions({list, pin,  anchor, margin,  size, layer, unlock, noTray, hidden, toggle, next,
-                  prev, play, seek,   pinOnly, port, fps,   write,  fresh,  title,  open});
+    p.addOptions({list,    pin,  anchor, margin, size,  layer,    unlock,    noTray,       hidden,
+                  toggle,  next, prev,   play,   seek,  lyricsOn, lyricsOff, lyricsToggle, lyricsState,
+                  pinOnly, port, fps,    write,  fresh, title,    open});
     p.process(args);
 
     CliOptions o;
@@ -91,6 +99,14 @@ std::optional<CliOptions> parseCli(const QStringList &args) {
         o.command = "play " + p.value(play).toUtf8();
     else if (p.isSet(seek))
         o.command = "seek " + p.value(seek).toUtf8();
+    else if (p.isSet(lyricsOn))
+        o.command = "lyrics on";
+    else if (p.isSet(lyricsOff))
+        o.command = "lyrics off";
+    else if (p.isSet(lyricsToggle))
+        o.command = "lyrics toggle";
+    else if (p.isSet(lyricsState))
+        o.command = "lyrics?";
     else if (p.isSet(write) || p.isSet(fresh) || p.isSet(open)) {
         QJsonObject w;
         if (p.isSet(fresh))

@@ -19,6 +19,7 @@ public:
     struct Hooks {
         std::function<void()> raise;
         std::function<void()> quit;
+        std::function<bool()> lyricsShown; // 桌面歌词浮层是否显示, 写进 Metadata 的 hxloli:lyricsShown
     };
 
     Mpris(Player *player, Library *lib, Hooks hooks, QObject *parent = nullptr);
@@ -47,6 +48,8 @@ public:
     bool canPlay() const;
     bool canPause() const;
     bool canSeek() const;
+    // 有属性可能变了 (如桌面歌词开关): 同一轮事件里的变化合成一条 PropertiesChanged
+    void markDirty();
 
 signals:
     void seeked(qint64 positionUs);
@@ -55,7 +58,6 @@ private:
     const LibraryTrack *track() const;
     QDBusObjectPath trackPath() const;
     QVariantMap changing() const;
-    void markDirty();
     void flush();
     void onPosition();
 

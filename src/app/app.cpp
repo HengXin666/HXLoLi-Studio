@@ -4,6 +4,7 @@
 #include "app/controller.h"
 #include "app/lyrics_session.h"
 #include "app/migrate.h"
+#include "app/remote.h"
 #include "app/tray.h"
 #include "library/library.h"
 #include "mpris/mpris.h"
@@ -21,8 +22,6 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QLocalServer>
-#include <QLocalSocket>
 #include <QMap>
 #include <QMenu>
 #include <QProcess>
@@ -112,36 +111,25 @@ App::~App() {
         engine_.reset();
 }
 
-bool App::handOffToRunning(const QByteArray &command) {
-    QLocalSocket s;
-    s.connectToServer(serverName());
-    if (!s.waitForConnected(300))
-        return false;
-    s.write(command + "\n");
-    s.waitForBytesWritten(300);
-    return true;
+std::optional<QByteArray> App::handOffToRunning(const QByteArray &command, int replyWaitMs) {
+    return CommandServer::send(serverName(), command, replyWaitMs);
 }
 
 void App::listenForHandOff() {
-    server_ = new QLocalServer(this);
-    QLocalServer::removeServer(serverName()); // 上次崩溃留下的套接字
-    if (!server_->listen(serverName())) {
+    server_ = new CommandServer(serverName(), [this](const QByteArray &line) { return runCommand(line); }, this);
+    if (!server_->listen())
         qWarning("[app] single-instance server: %s", qPrintable(server_->errorString()));
-        return;
-    }
-    connect(server_, &QLocalServer::newConnection, this, [this] {
-        while (QLocalSocket *c = server_->nextPendingConnection()) {
-            connect(c, &QLocalSocket::readyRead, this, [this, c] {
-                runCommand(c->readAll().trimmed());
-                c->disconnectFromServer();
-            });
-            connect(c, &QLocalSocket::disconnected, c, &QObject::deleteLater);
-        }
-    });
 }
 
-void App::runCommand(const QByteArray &line) {
+QByteArray App::runCommand(const QByteArray &line) {
     qInfo("[app] command: %s", line.constData());
+    if (const auto lyrics = parseLyricsCommand(line)) {
+        // 同托盘的「显示桌面歌词」: 托盘勾选与 MPRIS 的 hxloli:lyricsShown 都跟着 overlayChanged 走
+        const bool on = lyricsShownAfter(*lyrics, overlayShown());
+        if (on != overlayShown())
+            setOverlayShown(on);
+        return lyricsReply(on);
+    }
     if (line == "show")
         showMain();
     else if (line == "toggle")
@@ -163,6 +151,7 @@ void App::runCommand(const QByteArray &line) {
         else if (o.contains(QStringLiteral("open")))
             writer_->requestOpen(o[QStringLiteral("open")].toString());
     }
+    return {};
 }
 
 void App::start() {
@@ -171,8 +160,10 @@ void App::start() {
     if (opt_.tray)
         tray_ = std::make_unique<Tray>(this);
     // 媒体键与 Plasma 媒体小部件; 网页驱动歌词时网页的播放由浏览器自己的 MPRIS 管, 这里只代表本机播放器
-    mpris_ =
-        std::make_unique<Mpris>(player_.get(), lib_.get(), Mpris::Hooks{[this] { showMain(); }, [this] { quit(); }});
+    mpris_ = std::make_unique<Mpris>(
+        player_.get(), lib_.get(),
+        Mpris::Hooks{[this] { showMain(); }, [this] { quit(); }, [this] { return overlayShown(); }});
+    connect(this, &App::overlayChanged, mpris_.get(), &Mpris::markDirty);
     // 首屏只有博客曲库; 上次放的是本地歌时 restore 要它, 才在启动时扫本地
     lib_->refresh();
     if (player_->prefs().lastTrackId.startsWith(QLatin1String("local-")))

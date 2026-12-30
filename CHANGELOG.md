@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 功能 (#71)
+
+- 桌面歌词可以遥控: 单实例套接字收 `lyrics on|off|toggle` 与 `lyrics?`, 回 `on` 或 `off`; 命令行 `--lyrics-on` `--lyrics-off` `--lyrics-toggle` `--lyrics-state`; 托盘的「显示桌面歌词」跟着变
+- MPRIS Metadata 带 `hxloli:lyricsShown`, 灵动岛的播放卡据此显示「桌面歌词」开关
+
 ## [1.3.9] - 2026-12-28
 
 ### 界面

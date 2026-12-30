@@ -149,6 +149,9 @@ QString Mpris::playbackStatus() const {
 
 QVariantMap Mpris::metadata() const {
     QVariantMap m{{QStringLiteral("mpris:trackid"), QVariant::fromValue(trackPath())}};
+    // 非标准键: 灵动岛据此在本播放器的卡片上放桌面歌词开关, 经单实例套接字发 lyrics on/off
+    if (hooks_.lyricsShown)
+        m.insert(QStringLiteral("hxloli:lyricsShown"), hooks_.lyricsShown());
     const LibraryTrack *t = track();
     if (!t)
         return m;
@@ -211,7 +214,6 @@ QVariantMap Mpris::changing() const {
     };
 }
 
-// 同一轮事件里的多个变化合成一条 PropertiesChanged
 void Mpris::markDirty() {
     if (flushQueued_)
         return;

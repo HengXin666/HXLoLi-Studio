@@ -16,19 +16,26 @@ int main(int argc, char *argv[]) {
     if (!qEnvironmentVariableIsSet("QT_FORCE_STDERR_LOGGING"))
         qputenv("QT_FORCE_STDERR_LOGGING", "1");
     qSetMessagePattern(QStringLiteral("%{time hh:mm:ss.zzz} %{message}"));
-    // 遥控命令 (--toggle/--next/--prev/--play/--seek) 只连本地套接字, 不需要图形会话: 从快捷键脚本, tty 或 ssh 里也能用
+    // 遥控命令 (--toggle/--next/--prev/--play/--seek/--lyrics-*) 只连本地套接字, 不需要图形会话:
+    // 从快捷键脚本, tty, ssh 或灵动岛里也能用; --lyrics-* 打印之后的状态 on 或 off
     for (int i = 1; i < argc; ++i) {
         const QByteArray a(argv[i]);
-        if (a == "--toggle" || a == "--next" || a == "--prev" || a.startsWith("--play") || a.startsWith("--seek")) {
+        if (a == "--toggle" || a == "--next" || a == "--prev" || a.startsWith("--play") || a.startsWith("--seek") ||
+            a.startsWith("--lyrics-")) {
             QCoreApplication core(argc, argv);
             QCoreApplication::setApplicationName(hxdl::kAppId);
             const auto cli = hxdl::parseCli(QCoreApplication::arguments());
             if (!cli)
                 return 2;
-            if (hxdl::App::handOffToRunning(cli->command))
-                return 0;
-            std::fprintf(stderr, "%s: no running instance\n", qPrintable(hxdl::kAppId));
-            return 1;
+            const bool lyrics = cli->command.startsWith("lyrics");
+            const auto reply = hxdl::App::handOffToRunning(cli->command, lyrics ? 1000 : 0);
+            if (!reply) {
+                std::fprintf(stderr, "%s: no running instance\n", qPrintable(hxdl::kAppId));
+                return 1;
+            }
+            if (lyrics)
+                std::printf("%s\n", reply->constData());
+            return 0;
         }
     }
     // 写作页的 WebEngineView 要在建 QApplication 之前打开共享 GL 上下文 (同 QtWebEngineQuick::initialize);
