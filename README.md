@@ -280,6 +280,7 @@ cmake --build build
 hxloli-studio                      # 启动 (已在运行则叫出主窗口)
 hxloli-studio --hidden             # 只开托盘与浮窗
 hxloli-studio --toggle             # 播放/暂停, 也有 --next --prev --play <序号> --seek <毫秒>
+hxloli-studio --lyrics-toggle      # 显示/隐藏桌面歌词, 也有 --lyrics-on --lyrics-off --lyrics-state; 打印之后的状态 on 或 off
 hxloli-studio --list-outputs       # 列出显示器: 连接器, 厂商型号, EDID 摘要, 几何
 hxloli-studio --pin HDMI-A-3 --anchor bottom --margin 0,80    # 用命令行钉到某块屏
 hxloli-studio --layer overlay      # 放到 Overlay 层, 盖住全屏窗口
@@ -287,6 +288,8 @@ hxloli-studio --write              # 写作页, 见上面的 "博客写作客户
 ```
 
 遥控命令 (`--toggle` 等) 交给已在运行的实例, 不需要图形会话, 在 tty, ssh, 快捷键脚本里都能用; 完整选项见 `hxloli-studio --help`
+
+别的程序也可以直接连单实例套接字 (`QLocalSocket` 名 `hxloli-studio-$USER`, 一般是 `/tmp/hxloli-studio-$USER`) 写一行命令: `lyrics on`, `lyrics off`, `lyrics toggle` 与 `lyrics?` 都回一行 `on` 或 `off`. 桌面歌词是否显示也在 MPRIS Metadata 的 `hxloli:lyricsShown` (bool) 里, 一变就发 PropertiesChanged; [HX-Island](https://github.com/HengXin666/HX-Island) 的播放卡据此放「桌面歌词」开关
 
 ## 常见问题
 

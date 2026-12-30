@@ -20,8 +20,9 @@ struct CliOptions {
     std::optional<int> maxFps;
     bool noTray = false;
     bool startHidden = false; // 只开托盘与浮层, 不开播放器窗口 (开机自启用)
-    QByteArray command =
-        "show"; // 已有实例时交给它: show / toggle / next / prev / play <序号> / seek <毫秒> / write <JSON>
+    // 已有实例时交给它: show / toggle / next / prev / play <序号> / seek <毫秒> / write <JSON> /
+    // lyrics on|off|toggle / lyrics?
+    QByteArray command = "show";
     bool exitAfterPin = false;
 };
 

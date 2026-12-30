@@ -8,14 +8,15 @@
 #include <QUrl>
 #include <QVariantList>
 #include <memory>
+#include <optional>
 
-class QLocalServer;
 class QQmlApplicationEngine;
 class QMenu;
 class QWindow;
 
 namespace hxdl {
 
+class CommandServer;
 class Controller;
 class Library;
 class LyricsSession;
@@ -54,9 +55,9 @@ public:
     explicit App(AppOptions opt, QObject *parent = nullptr);
     ~App() override;
 
-    // 已有实例在跑时把命令 (show / toggle / next / prev / play <序号> / seek <毫秒> / write <JSON>) 交给它,
-    // 返回 true 表示本进程应退出
-    static bool handOffToRunning(const QByteArray &command);
+    // 已有实例在跑时把命令 (show / toggle / next / prev / play <序号> / seek <毫秒> / write <JSON> /
+    // lyrics on|off|toggle / lyrics?) 交给它; 没有实例返回 nullopt, 否则是它的回答 (replyWaitMs 为 0 时不等, 为空)
+    static std::optional<QByteArray> handOffToRunning(const QByteArray &command, int replyWaitMs = 0);
 
     void start();
     Q_INVOKABLE void showMain();
@@ -69,8 +70,8 @@ public:
     // 显示主窗口并切到写作页
     Q_INVOKABLE void openWriter();
     Q_INVOKABLE void quit();
-    // 本进程收到的命令, 与 handOffToRunning 交来的一样
-    void runCommand(const QByteArray &line);
+    // 本进程收到的命令, 与 handOffToRunning 交来的一样; 返回要回给发命令一方的一行 (lyrics 命令回 on 或 off)
+    QByteArray runCommand(const QByteArray &line);
 
     bool overlayShown() const;
     void setOverlayShown(bool on);
@@ -123,7 +124,7 @@ private:
     std::unique_ptr<QQmlApplicationEngine> engine_;
     std::unique_ptr<QMenu> songMenu_;
     std::unique_ptr<Mpris> mpris_; // 最后建, 最先拆: 它引用播放器与曲库
-    QLocalServer *server_ = nullptr;
+    CommandServer *server_ = nullptr;
     QString libraryStatus_;
     QString lyricsPhase_;
 };

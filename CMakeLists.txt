@@ -155,6 +155,8 @@ add_executable(hxloli-studio
     src/app/lyrics_session.h
     src/app/migrate.cpp
     src/app/migrate.h
+    src/app/remote.cpp
+    src/app/remote.h
     src/app/tray.cpp
     src/app/tray.h
     src/mpris/mpris.cpp
@@ -297,6 +299,10 @@ if(HXDL_TESTS)
     add_executable(test_lyric_cache tests/test_lyric_cache.cpp)
     target_link_libraries(test_lyric_cache PRIVATE hxdl_lyrics Qt6::Test)
     add_test(NAME lyric_cache COMMAND test_lyric_cache)
+    add_executable(test_remote tests/test_remote.cpp src/app/remote.cpp src/app/remote.h)
+    target_include_directories(test_remote PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(test_remote PRIVATE Qt6::Network Qt6::Test)
+    add_test(NAME remote COMMAND test_remote)
     find_program(HXDL_NODE node)
     if(HXDL_NODE)
         add_test(NAME snippets COMMAND ${HXDL_NODE} --test ${CMAKE_SOURCE_DIR}/tests/snippets.test.mjs)
