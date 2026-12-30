@@ -67,3 +67,6 @@ jobs:
           QT_QPA_PLATFORM=offscreen ./build/hxloli-studio --version
           test -f build/share/hxloli-studio/write/vendor/monaco/vs/editor/editor.main.js
           test -f build/share/hxloli-studio/write/node/render.mjs
+
+      - name: 冒烟 (套接字与 MPRIS 开关桌面歌词)
+        run: tools/smoke-lyrics-remote.sh build/hxloli-studio
