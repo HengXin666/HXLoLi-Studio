@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-31
+
 ### 功能 (#71)
 
 - 桌面歌词可以遥控: 单实例套接字收 `lyrics on|off|toggle` 与 `lyrics?`, 回 `on` 或 `off`; 命令行 `--lyrics-on` `--lyrics-off` `--lyrics-toggle` `--lyrics-state`; 托盘的「显示桌面歌词」跟着变
@@ -218,7 +220,8 @@
 
 - 推 `v*` 标签时在 Arch 容器里打 AppImage 并发布到 Release, 附 `SHA256SUMS`
 
-[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.9...HEAD
+[Unreleased]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.9...v1.4.0
 [1.3.9]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.8...v1.3.9
 [1.3.8]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.7...v1.3.8
 [1.3.7]: https://github.com/HengXin666/HXLoLi-Studio/compare/v1.3.6...v1.3.7
