@@ -3,12 +3,14 @@
 
 #include "assets/track_loader.h"
 #include "bridge/bridge_server.h"
+#include "lyrics/lyric_feed.h"
 #include "lyrics/render_worker.h"
 #include "sync/playback_clock.h"
 
 #include <QElapsedTimer>
 #include <QObject>
 #include <QThread>
+#include <QThreadPool>
 #include <QTimer>
 #include <optional>
 #include <variant>
@@ -70,6 +72,8 @@ public:
     // 本机播放器的曲目与进度, 与页面消息同一形状
     void feed(const proto::Message &msg, Source from);
     const RenderCounters &counters() const { return counters_; }
+    // 当前歌词行 (纯文本), 桌面歌词隐藏时也跟着走
+    LyricFeed *lyricFeed() { return &feed_; }
     QString ownerName() const {
         return owner_ == Source::Player ? QStringLiteral("播放器") : QStringLiteral("博客页面");
     }
@@ -84,6 +88,8 @@ private:
     void goIdle(const char *why);
     void setTrackState(TrackState s);
     void reportPhase();
+    // 把这份 ASS 还原成一行一句交给 feed_, 在后台线程解析
+    void parseLines(const TrackAssets &a);
 
     // 调度: 播放中按帧率, 无字幕时睡到下一句, 暂停时只补一帧
     void schedule(int delayMs);
@@ -104,6 +110,9 @@ private:
     double offsetMs_ = 0;
     Source owner_ = Source::Bridge;
     RenderCounters counters_;
+    LyricFeed feed_;
+    QThreadPool parsePool_;
+    QString parsedVersion_; // feed_ 里是哪份歌词 (trackId + version)
 
     QTimer timer_;
     QTimer goneTimer_; // 页面断开后多久回到 Idle

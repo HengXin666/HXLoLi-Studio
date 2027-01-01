@@ -1,13 +1,16 @@
-// 单实例套接字: 已有实例收后来进程 (或灵动岛) 发的一行命令, 有回答的回一行; 以及桌面歌词开关命令的解析
+// 单实例套接字: 已有实例收后来进程 (或灵动岛) 发的一行命令, 有回答的回一行, 订阅的连接收推送;
+// 以及桌面歌词开关命令的解析
 #pragma once
 
 #include <QByteArray>
+#include <QList>
 #include <QObject>
 #include <QString>
 #include <functional>
 #include <optional>
 
 class QLocalServer;
+class QLocalSocket;
 
 namespace hxdl {
 
@@ -28,6 +31,10 @@ public:
     CommandServer(QString name, Handler handler, QObject *parent = nullptr);
     bool listen();
     QString errorString() const;
+    // 订阅命令 (如 lyrics watch): 发它的连接不断开, 先收 snapshot() 一行, 之后每次 broadcast 一行
+    void setWatch(QByteArray command, std::function<QByteArray()> snapshot);
+    void broadcast(const QByteArray &line);
+    int watchers() const { return int(watchers_.size()); }
 
     // 连上 name 的实例发一行; 连不上返回 nullopt, 否则返回它的回答 (replyWaitMs 为 0 时不等回答, 返回空)
     static std::optional<QByteArray> send(const QString &name, const QByteArray &command, int replyWaitMs = 0);
@@ -36,6 +43,9 @@ private:
     QString name_;
     Handler handler_;
     QLocalServer *server_;
+    QByteArray watchCommand_;
+    std::function<QByteArray()> snapshot_;
+    QList<QLocalSocket *> watchers_;
 };
 
 } // namespace hxdl
