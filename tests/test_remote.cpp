@@ -2,6 +2,7 @@
 #include "app/remote.h"
 
 #include <QCoreApplication>
+#include <QLocalSocket>
 #include <QTest>
 #include <future>
 
@@ -76,6 +77,33 @@ private slots:
         QCOMPARE(ask("next", 0), QByteArray());
         QCOMPARE(ask("next", 300), QByteArray());
         QTRY_COMPARE(seen_, (QByteArrayList{"next", "next"}));
+    }
+
+    // 灵动岛订阅歌词行: 连接不断, 先收当前一行, 之后每次推送一行; 断开后不再推
+    void watchKeepsTheConnectionAndPushes() {
+        QByteArray current = R"({"line":"一"})";
+        server_->setWatch("lyrics watch", [&] { return current; });
+        QLocalSocket island;
+        island.connectToServer(name_);
+        QVERIFY(island.waitForConnected(1000));
+        island.write("lyrics watch\n");
+        QByteArray got;
+        const auto readLine = [&] {
+            got.clear();
+            QTRY_VERIFY(island.canReadLine());
+            got = island.readLine().trimmed();
+        };
+        readLine();
+        QCOMPARE(got, QByteArray(R"({"line":"一"})"));
+        QTRY_COMPARE(server_->watchers(), 1);
+        server_->broadcast(R"({"line":"二"})");
+        readLine();
+        QCOMPARE(got, QByteArray(R"({"line":"二"})"));
+        QCOMPARE(island.state(), QLocalSocket::ConnectedState);
+        QVERIFY(seen_.isEmpty()); // 订阅不是命令, 不经 handler
+        island.disconnectFromServer();
+        QTRY_COMPARE(server_->watchers(), 0);
+        server_->broadcast("{}");
     }
 
     void noInstance() { QCOMPARE(CommandServer::send(name_ + QStringLiteral("-none"), "lyrics?", 300), std::nullopt); }

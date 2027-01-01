@@ -289,7 +289,7 @@ hxloli-studio --write              # 写作页, 见上面的 "博客写作客户
 
 遥控命令 (`--toggle` 等) 交给已在运行的实例, 不需要图形会话, 在 tty, ssh, 快捷键脚本里都能用; 完整选项见 `hxloli-studio --help`
 
-别的程序也可以直接连单实例套接字 (`QLocalSocket` 名 `hxloli-studio-$USER`, 一般是 `/tmp/hxloli-studio-$USER`) 写一行命令: `lyrics on`, `lyrics off`, `lyrics toggle` 与 `lyrics?` 都回一行 `on` 或 `off`. 桌面歌词是否显示也在 MPRIS Metadata 的 `hxloli:lyricsShown` (bool) 里, 一变就发 PropertiesChanged; [HX-Island](https://github.com/HengXin666/HX-Island) 的播放卡据此放「桌面歌词」开关
+别的程序也可以直接连单实例套接字 (`QLocalSocket` 名 `hxloli-studio-$USER`, 一般是 `/tmp/hxloli-studio-$USER`) 写一行命令: `lyrics on`, `lyrics off`, `lyrics toggle` 与 `lyrics?` 都回一行 `on` 或 `off`. `lyrics watch` 是订阅: 连接不断, 先回当前一行 JSON `{title, prev, line, next, translation}` (没有歌词时 `{}`), 之后每换一句推一行, 桌面歌词隐藏时也照推; 歌词行由当前 ASS 按博客朴素歌词的规则还原. 桌面歌词是否显示也在 MPRIS Metadata 的 `hxloli:lyricsShown` (bool) 里, 一变就发 PropertiesChanged; [HX-Island](https://github.com/HengXin666/HX-Island) 的播放卡据此放「桌面歌词」开关, 并订阅 `lyrics watch` 在岛上显示当前歌词
 
 ## 常见问题
 

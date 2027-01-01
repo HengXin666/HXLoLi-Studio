@@ -63,6 +63,10 @@ add_library(hxdl_lyrics STATIC
     src/assets/track_loader.h
     src/lyrics/crop.cpp
     src/lyrics/crop.h
+    src/lyrics/lyric_feed.cpp
+    src/lyrics/lyric_feed.h
+    src/lyrics/plain_lyrics.cpp
+    src/lyrics/plain_lyrics.h
     src/lyrics/render_worker.cpp
     src/lyrics/render_worker.h
 )
@@ -303,6 +307,9 @@ if(HXDL_TESTS)
     target_include_directories(test_remote PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(test_remote PRIVATE Qt6::Network Qt6::Test)
     add_test(NAME remote COMMAND test_remote)
+    add_executable(test_plain_lyrics tests/test_plain_lyrics.cpp)
+    target_link_libraries(test_plain_lyrics PRIVATE hxdl_lyrics Qt6::Test)
+    add_test(NAME plain_lyrics COMMAND test_plain_lyrics)
     find_program(HXDL_NODE node)
     if(HXDL_NODE)
         add_test(NAME snippets COMMAND ${HXDL_NODE} --test ${CMAKE_SOURCE_DIR}/tests/snippets.test.mjs)

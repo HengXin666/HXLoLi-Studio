@@ -56,7 +56,8 @@ public:
     ~App() override;
 
     // 已有实例在跑时把命令 (show / toggle / next / prev / play <序号> / seek <毫秒> / write <JSON> /
-    // lyrics on|off|toggle / lyrics?) 交给它; 没有实例返回 nullopt, 否则是它的回答 (replyWaitMs 为 0 时不等, 为空)
+    // lyrics on|off|toggle / lyrics?) 交给它; lyrics watch 是灵动岛的订阅, 不经这里; 没有实例返回 nullopt,
+    // 否则是它的回答 (replyWaitMs 为 0 时不等, 为空)
     static std::optional<QByteArray> handOffToRunning(const QByteArray &command, int replyWaitMs = 0);
 
     void start();

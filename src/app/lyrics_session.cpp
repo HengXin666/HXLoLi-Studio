@@ -3,6 +3,7 @@
 #include "window/overlay_hub.h"
 
 #include <QDateTime>
+#include <QFile>
 #include <cmath>
 
 namespace hxdl {
@@ -37,7 +38,10 @@ const char *phaseName(Phase p) {
 
 LyricsSession::LyricsSession(OverlayHub *window, SessionOptions opt, QObject *parent)
     : QObject(parent), window_(window), opt_(std::move(opt)), bridge_(opt_.port),
-      loader_(opt_.cacheRoot, opt_.localMusicRoots), worker_(new RenderWorker) {
+      loader_(opt_.cacheRoot, opt_.localMusicRoots), worker_(new RenderWorker), feed_([this] {
+          return LyricFeed::Clock{clock_.valid(), lyricTimeMs(), clock_.valid() && clock_.playing(), clock_.rate()};
+      }) {
+    parsePool_.setMaxThreadCount(1);
     qRegisterMetaType<TrackAssets>();
     qRegisterMetaType<EventIndex>();
     qRegisterMetaType<FrameRequest>();
@@ -59,6 +63,7 @@ LyricsSession::LyricsSession(OverlayHub *window, SessionOptions opt, QObject *pa
             return;
         // 暂停画面, 给页面刷新或换 Leader 留时间
         clock_.reset();
+        feed_.sync();
         goneTimer_.start(kGoneIdleMs);
         reportPhase();
     });
@@ -70,6 +75,7 @@ LyricsSession::LyricsSession(OverlayHub *window, SessionOptions opt, QObject *pa
             return;
         if (std::holds_alternative<Ready>(track_))
             ++loadToken_;
+        parseLines(a);
         QMetaObject::invokeMethod(worker_, "loadTrack", Qt::QueuedConnection, Q_ARG(hxdl::TrackAssets, a),
                                   Q_ARG(quint64, loadToken_));
     });
@@ -108,8 +114,29 @@ LyricsSession::LyricsSession(OverlayHub *window, SessionOptions opt, QObject *pa
 }
 
 LyricsSession::~LyricsSession() {
+    parsePool_.waitForDone();
     renderThread_.quit();
     renderThread_.wait();
+}
+
+void LyricsSession::parseLines(const TrackAssets &a) {
+    const QString version = a.trackId + QLatin1Char('@') + a.version;
+    const QString file = a.assFile;
+    parsePool_.start([this, version, file] {
+        QFile f(file);
+        QString text = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+        if (text.startsWith(QChar(0xfeff)))
+            text.remove(0, 1);
+        PlainLyrics parsed = parsePlainLyrics(text);
+        QMetaObject::invokeMethod(this, [this, version, lines = std::move(parsed.lines)]() mutable {
+            const proto::Track *cur = loadingOrReady(track_);
+            if (!cur || cur->trackId + QLatin1Char('@') + cur->version() != version)
+                return; // 已经换歌
+            qInfo("[session] %zu plain lyric lines", lines.size());
+            parsedVersion_ = version;
+            feed_.setLyrics(cur->title, std::move(lines));
+        });
+    });
 }
 
 Phase LyricsSession::phase() const {
@@ -156,6 +183,11 @@ void LyricsSession::reportPhase() {
 
 void LyricsSession::setTrackState(TrackState s) {
     track_ = std::move(s);
+    if (const proto::Track *cur = loadingOrReady(track_);
+        !cur || cur->trackId + QLatin1Char('@') + cur->version() != parsedVersion_) {
+        parsedVersion_.clear();
+        feed_.clear();
+    }
     forceNext_ = true;
     if (!std::holds_alternative<Ready>(track_)) {
         timer_.stop();
@@ -245,6 +277,7 @@ void LyricsSession::onState(const proto::State &s) {
               s.seek ? " seek" : "");
         forceNext_ = true;
     }
+    feed_.sync();
     reportPhase();
     schedule(0);
 }

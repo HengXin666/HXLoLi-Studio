@@ -117,6 +117,10 @@ std::optional<QByteArray> App::handOffToRunning(const QByteArray &command, int r
 
 void App::listenForHandOff() {
     server_ = new CommandServer(serverName(), [this](const QByteArray &line) { return runCommand(line); }, this);
+    // 灵动岛的歌词行: 连着不断, 先给当前行, 之后每换一句推一行
+    LyricFeed *feed = session_->lyricFeed();
+    server_->setWatch(QByteArrayLiteral("lyrics watch"), [feed] { return feed->snapshot(); });
+    connect(feed, &LyricFeed::changed, server_, [this, feed] { server_->broadcast(feed->snapshot()); });
     if (!server_->listen())
         qWarning("[app] single-instance server: %s", qPrintable(server_->errorString()));
 }
