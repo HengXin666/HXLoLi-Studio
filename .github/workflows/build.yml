@@ -70,3 +70,12 @@ jobs:
 
       - name: 冒烟 (套接字与 MPRIS 开关桌面歌词)
         run: tools/smoke-lyrics-remote.sh build/hxloli-studio
+
+      - name: 截图 (离屏, 暗色与亮色)
+        run: tools/shots.sh build/hxloli-studio shots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots/*.png
+          if-no-files-found: warn

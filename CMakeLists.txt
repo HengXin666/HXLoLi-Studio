@@ -161,6 +161,8 @@ add_executable(hxloli-studio
     src/app/migrate.h
     src/app/remote.cpp
     src/app/remote.h
+    src/app/shots.cpp
+    src/app/shots.h
     src/app/tray.cpp
     src/app/tray.h
     src/mpris/mpris.cpp
