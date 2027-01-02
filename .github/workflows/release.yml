@@ -62,7 +62,7 @@ jobs:
           ls -la build/*.AppImage
           cd build && sha256sum *.AppImage > SHA256SUMS
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: appimage
           path: |

@@ -74,7 +74,7 @@ jobs:
       - name: 截图 (离屏, 暗色与亮色)
         run: tools/shots.sh build/hxloli-studio shots
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: shots
           path: shots/*.png
