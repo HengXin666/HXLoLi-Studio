@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(hxloli-studio VERSION 1.6.0 LANGUAGES C CXX)
+project(hxloli-studio VERSION 1.6.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -23,7 +23,7 @@ find_package(KF6StatusNotifierItem 6 REQUIRED)
 include(FetchContent)
 FetchContent_Declare(HxUiQt
     GIT_REPOSITORY https://github.com/HengXin666/HX-UI-Qt.git
-    GIT_TAG        v0.26.0
+    GIT_TAG        v0.30.0
     GIT_SHALLOW    TRUE)
 FetchContent_MakeAvailable(HxUiQt)
 
