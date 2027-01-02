@@ -23,7 +23,7 @@ find_package(KF6StatusNotifierItem 6 REQUIRED)
 include(FetchContent)
 FetchContent_Declare(HxUiQt
     GIT_REPOSITORY https://github.com/HengXin666/HX-UI-Qt.git
-    GIT_TAG        v0.25.0
+    GIT_TAG        v0.26.0
     GIT_SHALLOW    TRUE)
 FetchContent_MakeAvailable(HxUiQt)
 

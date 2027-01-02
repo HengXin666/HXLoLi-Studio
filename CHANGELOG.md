@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 变更
+
+- HX-UI-Qt 升到 v0.26.0: 换主题整页一次交叉淡入, 不再逐个控件渐变; 没有合成器模糊时侧栏用壁纸取样的玻璃或实色, 不会透明
+- 输入法: Wayland 上先用合成器的 text-input, 自带的 fcitx5 插件只作后备 (`QT_IM_MODULES=wayland;...;fcitx`); 会话是 Wayland 时平台固定为 wayland, AppImage 不再带 xcb 平台插件
+
 ## [1.5.0] - 2027-01-01
 
 ### 功能 (#75)
