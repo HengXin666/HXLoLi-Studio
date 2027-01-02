@@ -1,10 +1,12 @@
 // 新建文章: 选内容类型, 填标题; 不问标题的类型 (日报) 直接建
 import QtQuick
+import QtQuick.Controls.Basic as B
 import QtQuick.Layouts
+import HxUi as Hx
 
-HxPopup {
+Hx.Dialog {
     id: dlg
-    width: 440
+    dialogWidth: 440
     property string kind: ""
     readonly property var kinds: writer.kinds
     readonly property int at: Math.max(0, kinds.findIndex(k => k.id === kind))
@@ -13,44 +15,44 @@ HxPopup {
     function ask(k) {
         const def = kinds.find(x => x.askTitle);
         kind = k || (def ? def.id : (kinds.length ? kinds[0].id : ""));
-        title.text = "";
+        titleField.text = "";
         open();
-        title.focusField();
+        titleField.forceActiveFocus();
     }
     function accept() {
-        if (!current || (current.askTitle && title.text.trim() === ""))
+        if (!current || (current.askTitle && titleField.text.trim() === ""))
             return;
-        writer.create(current.id, title.text.trim());
+        writer.create(current.id, titleField.text.trim());
         close();
     }
 
-    contentItem: ColumnLayout {
+    ColumnLayout {
+        Layout.fillWidth: true
         spacing: 14
-        Text { text: "新建"; color: Theme.text; font.pixelSize: 17; font.bold: true }
-        SettingRow {
-            text: "类型"
-            hint: dlg.current && !dlg.current.askTitle ? "标题自动生成, 同一天只有一篇" : ""
-            PillButton {
+        Text { text: "新建"; color: Hx.Theme.foreground; font.pixelSize: 17; font.bold: true }
+        Hx.SettingRow {
+            Layout.fillWidth: true
+            title: "类型"
+            text: dlg.current && !dlg.current.askTitle ? "标题自动生成, 同一天只有一篇" : ""
+            Hx.Button {
                 id: kindPill
                 text: dlg.current ? dlg.current.label : ""
-                icon: Theme.icon.expand
-                size: 28
-                onClicked: kindMenu.opened ? kindMenu.close() : kindMenu.open()
-                OptionMenu {
+                iconName: "chevron-down"
+                size: "sm"
+                onClicked: kindMenu.opened ? kindMenu.close() : kindMenu.popup(this, width - kindMenu.width, height + 4)
+                Hx.Menu {
                     id: kindMenu
-                    y: parent.height + 6
-                    x: parent.width - width
-                    options: dlg.kinds.map(k => k.label)
-                    current: dlg.at
-                    onPicked: i => dlg.kind = dlg.kinds[i].id
+                    origin: B.Popup.TopRight
+                    model: dlg.kinds.map((k, i) => ({ id: k.id, text: k.label, checkable: true, checked: i === dlg.at }))
+                    onTriggered: id => dlg.kind = id
                 }
             }
         }
-        FieldBox {
-            id: title
+        Hx.TextField {
+            id: titleField
             Layout.fillWidth: true
             visible: !dlg.current || dlg.current.askTitle
-            placeholder: "标题"
+            placeholderText: "标题"
             onAccepted: dlg.accept()
         }
         RowLayout {
@@ -58,11 +60,11 @@ HxPopup {
             Layout.topMargin: 4
             spacing: 10
             Item { Layout.fillWidth: true }
-            PillButton { text: "取消"; onClicked: dlg.close() }
-            PillButton {
+            Hx.Button { text: "取消"; onClicked: dlg.close() }
+            Hx.Button {
                 text: "新建"
-                kind: "accent"
-                enabled: !!dlg.current && (!dlg.current.askTitle || title.text.trim() !== "")
+                kind: "primary"
+                enabled: !!dlg.current && (!dlg.current.askTitle || titleField.text.trim() !== "")
                 onClicked: dlg.accept()
             }
         }

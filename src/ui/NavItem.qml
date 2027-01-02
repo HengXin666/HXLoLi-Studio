@@ -1,12 +1,13 @@
-// 侧栏项, 也是写作页文件树的行: 可带封面, 矢量图标或图片图标, 右侧数量或 Git 徽标; 悬停与选中带过渡; 文件树里可原地改名
+// 写作页文件树与文件夹选择器的行: 可带封面, Lucide 图标 (Hx.Icon) 或图片图标, 右侧数量或 Git 徽标; 悬停与选中带过渡;
+// 文件树里可原地改名 (Hx.TextField), 名字被截断时悬停出 Hx.Tooltip
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
+import HxUi as Hx
 
 Rectangle {
     id: nav
     property string text
-    property string icon: ""       // Theme.icon 里的路径
+    property string icon: ""       // Lucide 图标名 (Hx.Icon)
     property url cover: ""         // 有封面时画封面
     property bool showCover: false
     property int count: -1
@@ -19,12 +20,12 @@ Rectangle {
     property string badge: ""     // 文件树的 Git 状态字母, 文件夹是圆点
     property color badgeColor: ink
     // 文件树按 VSCode 主题换色, 侧栏用默认的主窗口配色
-    property color fillSelected: Theme.accentSoft
-    property color fillHover: Theme.surface1
-    property color ink: Theme.textDim
-    property color inkHover: Theme.text
-    property color inkSelected: Theme.accent
-    property color bar: Theme.accent
+    property color fillSelected: Hx.Theme.brandSoft
+    property color fillHover: Hx.Theme.hover
+    property color ink: Hx.Theme.mutedForeground
+    property color inkHover: Hx.Theme.foreground
+    property color inkSelected: Hx.Theme.brand
+    property color bar: Hx.Theme.brand
     readonly property bool hovered: area.containsMouse
     signal clicked()
     signal menuRequested(real x, real y)
@@ -33,9 +34,9 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: showCover ? 44 : dense ? 30 : 36
-    radius: Theme.radiusSm
+    radius: Hx.Theme.radiusSm
     color: selected ? fillSelected : (area.containsMouse || editing ? fillHover : "transparent")
-    Behavior on color { ColorAnimation { duration: Theme.dur } }
+    Behavior on color { ColorAnimation { duration: Hx.Theme.durFast } }
 
     // 选中时左侧的主色竖条
     Rectangle {
@@ -45,7 +46,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         color: nav.bar
-        Behavior on height { NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: Hx.Theme.durFast; easing.type: Easing.OutCubic } }
     }
 
     RowLayout {
@@ -58,19 +59,13 @@ Rectangle {
             source: nav.cover
             size: 30
         }
-        Shape {
-            id: navIcon
+        Hx.Icon {
             visible: !nav.showCover && nav.icon !== "" && nav.iconSource.toString() === ""
-            readonly property int px: nav.dense ? 16 : 18
-            Layout.preferredWidth: px
-            Layout.preferredHeight: px
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeWidth: -1
-                fillColor: nav.selected ? nav.inkSelected : nav.ink
-                scale: Qt.size(navIcon.px / 24, navIcon.px / 24)
-                PathSvg { path: nav.icon }
-            }
+            name: nav.icon
+            size: nav.dense ? 16 : 18
+            color: nav.selected ? nav.inkSelected : nav.ink
+            Layout.preferredWidth: size
+            Layout.preferredHeight: size
         }
         Image {
             visible: !nav.showCover && nav.iconSource.toString() !== ""
@@ -89,13 +84,13 @@ Rectangle {
             color: nav.selected ? nav.inkSelected : (area.containsMouse ? nav.inkHover : nav.ink)
             font.pixelSize: 13
             elide: Text.ElideRight
-            Behavior on color { ColorAnimation { duration: Theme.dur } }
+            Behavior on color { ColorAnimation { duration: Hx.Theme.durFast } }
         }
-        FieldBox {
+        Hx.TextField {
             id: editor
             visible: nav.editing
             Layout.fillWidth: true
-            implicitHeight: nav.implicitHeight - 6
+            size: "sm"
             // 回车或失焦提交, 同 VSCode; Esc 放弃
             property bool done: false
             onAccepted: { done = true; nav.edited(text); }
@@ -111,7 +106,7 @@ Rectangle {
         Text {
             visible: nav.count >= 0
             text: nav.count
-            color: Theme.textFaint
+            color: Hx.Theme.textFaint
             font.pixelSize: 11
         }
     }
@@ -127,10 +122,10 @@ Rectangle {
     onEditingChanged: if (editing) {
         editor.done = false;
         editor.text = editText;
-        editor.field.forceActiveFocus();
+        editor.forceActiveFocus();
         // 文件名先选中扩展名之前的部分, 同 VSCode
         const dot = editText.lastIndexOf(".");
-        editor.field.select(0, dot > 0 ? dot : editText.length);
+        editor.select(0, dot > 0 ? dot : editText.length);
     }
-    ToolTipLite { text: nav.text; shown: area.containsMouse && label.truncated }
+    Hx.Tooltip { text: nav.text; shown: area.containsMouse && label.truncated; side: "right" }
 }

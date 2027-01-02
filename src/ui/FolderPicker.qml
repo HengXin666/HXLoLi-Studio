@@ -4,18 +4,19 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Qt.labs.folderlistmodel
+import HxUi as Hx
 
-HxPopup {
+Hx.Dialog {
     id: picker
     signal picked(url folder)
 
-    property string title: "添加音乐文件夹"
+    property string heading: "添加音乐文件夹"
     property var places: app.musicPlaces()
-    property string markIcon: Theme.icon.library   // 常用位置里 mark 为真的项用这个图标
+    property string markIcon: "list-music"   // 常用位置里 mark 为真的项用这个 Lucide 图标
     // path => {text, good}; 不给时数这一层的歌
     property var describe: null
 
-    width: Math.min(720, Overlay.overlay ? Overlay.overlay.width - 80 : 720)
+    dialogWidth: 720
     height: Math.min(520, Overlay.overlay ? Overlay.overlay.height - 80 : 520)
     padding: 0
 
@@ -50,27 +51,29 @@ HxPopup {
                       "*.MP3", "*.FLAC", "*.M4A"]
     }
 
-    contentItem: RowLayout {
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.preferredHeight: picker.height
         spacing: 0
         // 常用位置
         Rectangle {
             Layout.preferredWidth: 190
             Layout.fillHeight: true
-            color: Theme.surface1
-            radius: Theme.radiusLg
+            color: Hx.Theme.hover
+            radius: Hx.Theme.radiusXl
             Rectangle { anchors.right: parent.right; width: parent.radius; height: parent.height; color: parent.color }
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 12
                 anchors.topMargin: 18
                 spacing: 2
-                Text { text: "常用位置"; color: Theme.textFaint; font.pixelSize: 11; Layout.leftMargin: 8; Layout.bottomMargin: 6 }
+                Text { text: "常用位置"; color: Hx.Theme.textFaint; font.pixelSize: 11; Layout.leftMargin: 8; Layout.bottomMargin: 6 }
                 Repeater {
                     model: picker.visible ? picker.places : []
                     delegate: NavItem {
                         required property var modelData
                         text: modelData.name
-                        icon: modelData.mark ? picker.markIcon : Theme.icon.folder
+                        icon: modelData.mark ? picker.markIcon : "folder"
                         selected: picker.path === modelData.path
                         onClicked: picker.go(modelData.path)
                     }
@@ -85,13 +88,13 @@ HxPopup {
             Layout.margins: 18
             spacing: 10
 
-            Text { text: picker.title; color: Theme.text; font.pixelSize: 17; font.bold: true }
+            Text { text: picker.heading; color: Hx.Theme.foreground; font.pixelSize: 17; font.bold: true }
 
             // 面包屑
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 4
-                IconButton { size: 28; iconSize: 16; path: Theme.icon.prev; tip: "上一级"; enabled: picker.path !== "/"; onClicked: picker.up() }
+                Hx.IconButton { size: 28; iconSize: 16; iconName: "skip-back"; tip: "上一级"; enabled: picker.path !== "/"; onClicked: picker.up() }
                 Flickable {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 28
@@ -109,15 +112,15 @@ HxPopup {
                                 required property string modelData
                                 required property int index
                                 height: 28
-                                IconButton { visible: index > 0; size: 14; iconSize: 14; path: Theme.icon.chevronRight; enabled: false; opacity: 0.5; anchors.verticalCenter: parent.verticalCenter }
+                                Hx.IconButton { visible: index > 0; size: 14; iconSize: 14; iconName: "chevron-right"; enabled: false; opacity: 0.5; anchors.verticalCenter: parent.verticalCenter }
                                 Rectangle {
                                     height: 24
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: crumb.implicitWidth + 12
                                     radius: 6
-                                    color: crumbArea.containsMouse ? Theme.surface2 : "transparent"
-                                    Behavior on color { ColorAnimation { duration: Theme.dur } }
-                                    Text { id: crumb; anchors.centerIn: parent; text: index === 0 ? "/" : modelData; color: Theme.textDim; font.pixelSize: 12 }
+                                    color: crumbArea.containsMouse ? Hx.Theme.pressed : "transparent"
+                                    Behavior on color { ColorAnimation { duration: Hx.Theme.durFast } }
+                                    Text { id: crumb; anchors.centerIn: parent; text: index === 0 ? "/" : modelData; color: Hx.Theme.mutedForeground; font.pixelSize: 12 }
                                     MouseArea {
                                         id: crumbArea
                                         anchors.fill: parent
@@ -135,9 +138,9 @@ HxPopup {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: Theme.radiusMd
-                color: Theme.bg
-                border.color: Theme.border
+                radius: Hx.Theme.radiusLg
+                color: Hx.Theme.background
+                border.color: Hx.Theme.border
                 ListView {
                     id: list
                     anchors.fill: parent
@@ -154,16 +157,16 @@ HxPopup {
                         width: list.width - 8
                         height: 36
                         radius: 8
-                        color: dArea.containsMouse ? Theme.surface1 : "transparent"
-                        Behavior on color { ColorAnimation { duration: Theme.dur } }
+                        color: dArea.containsMouse ? Hx.Theme.hover : "transparent"
+                        Behavior on color { ColorAnimation { duration: Hx.Theme.durFast } }
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: 10
                             anchors.rightMargin: 10
                             spacing: 10
-                            IconButton { size: 20; iconSize: 18; path: Theme.icon.folder; enabled: false; active: dArea.containsMouse; opacity: 1 }
-                            Text { Layout.fillWidth: true; text: d.fileName; color: Theme.text; font.pixelSize: 13; elide: Text.ElideRight }
-                            IconButton { size: 16; iconSize: 16; path: Theme.icon.chevronRight; enabled: false; opacity: 0.6; visible: dArea.containsMouse }
+                            Hx.IconButton { size: 20; iconSize: 18; iconName: "folder"; enabled: false; active: dArea.containsMouse; opacity: 1 }
+                            Text { Layout.fillWidth: true; text: d.fileName; color: Hx.Theme.foreground; font.pixelSize: 13; elide: Text.ElideRight }
+                            Hx.IconButton { size: 16; iconSize: 16; iconName: "chevron-right"; enabled: false; opacity: 0.6; visible: dArea.containsMouse }
                         }
                         MouseArea {
                             id: dArea
@@ -177,7 +180,7 @@ HxPopup {
                         anchors.centerIn: parent
                         visible: list.count === 0
                         text: "没有子文件夹"
-                        color: Theme.textFaint
+                        color: Hx.Theme.textFaint
                         font.pixelSize: 13
                     }
                 }
@@ -189,14 +192,14 @@ HxPopup {
                 Text {
                     Layout.fillWidth: true
                     text: picker.note.text
-                    color: picker.note.good ? Theme.accent : Theme.textFaint
+                    color: picker.note.good ? Hx.Theme.brand : Hx.Theme.textFaint
                     font.pixelSize: 12
                     elide: Text.ElideRight
                 }
-                PillButton { text: "取消"; onClicked: picker.close() }
-                PillButton {
+                Hx.Button { text: "取消"; onClicked: picker.close() }
+                Hx.Button {
                     text: "选择这个文件夹"
-                    kind: "accent"
+                    kind: "primary"
                     onClicked: { picker.picked(picker.folder); picker.close(); }
                 }
             }

@@ -1,6 +1,7 @@
-// 文件树悬停图片时的缩略图卡: 缩略图与 宽 × 高 · 大小, 画在树的右侧; 同 ToolTipLite 延迟出现; 颜色沿用 VSCode 的悬停框
+// 文件树悬停图片时的缩略图卡: 缩略图与 宽 × 高 · 大小, 画在树的右侧; 同 Hx.Tooltip 延迟出现; 颜色沿用 VSCode 的悬停框
 import QtQuick
 import QtQuick.Controls.Basic
+import HxUi as Hx
 
 Popup {
     id: card
@@ -44,9 +45,9 @@ Popup {
     margins: 8
     padding: 8
     background: Rectangle {
-        radius: Theme.radiusSm
-        color: card.vs["editorHoverWidget.background"] || Theme.surface0
-        border.color: card.vs["editorHoverWidget.border"] || Theme.border
+        radius: Hx.Theme.radiusSm
+        color: card.vs["editorHoverWidget.background"] || Hx.Theme.card
+        border.color: card.vs["editorHoverWidget.border"] || Hx.Theme.border
     }
     contentItem: Column {
         spacing: 6
@@ -62,7 +63,7 @@ Popup {
         }
         Text {
             text: (card.info.width ? card.info.width + " × " + card.info.height + " · " : "") + card.sizeText(card.info.bytes || 0)
-            color: card.vs["editorHoverWidget.foreground"] || Theme.textDim
+            color: card.vs["editorHoverWidget.foreground"] || Hx.Theme.mutedForeground
             font.pixelSize: 11
         }
     }
@@ -70,7 +71,7 @@ Popup {
         SequentialAnimation {
             PropertyAction { property: "opacity"; value: 0 }
             PauseAnimation { duration: 350 }
-            NumberAnimation { property: "opacity"; to: 1; duration: Theme.dur }
+            NumberAnimation { property: "opacity"; to: 1; duration: Hx.Theme.durFast }
         }
     }
     exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 80 } }

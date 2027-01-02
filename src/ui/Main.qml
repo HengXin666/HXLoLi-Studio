@@ -1,46 +1,58 @@
-// 主窗口: 无边圆角窗口, 自绘标题栏; 左侧曲库与分组 (带封面), 中间曲目列表, 写作页或设置与性能页, 底部播放条.
-// 关窗只是隐藏, 托盘里还在; 进写作页时侧栏滑出收起, 标题栏换成返回音乐与写作的按钮, 播放条按写作页的选择
-// 留着, 收成文件树下的迷你播放器或隐藏 (离开写作页恢复); 专注模式再收起标题栏与播放条并全屏
+// 主窗口: HX-UI-Qt 的 AppWindow (无边圆角窗, 阴影, 边缘缩放, 标题栏与窗口按钮, 内置通知); 左侧 Sidebar 是曲库与分组
+// (带封面), 中间由 PageHost 切换曲库, 设置与性能, 写作三页 (淡入并上移, 三页都留着不重建), 底部播放条.
+// 关窗只是隐藏, 托盘里还在; 进写作页时侧栏收起, 标题栏左边换成返回音乐与写作页的工具, 播放条按写作页的选择
+// 留着, 收成文件树下的迷你播放器或隐藏 (离开写作页恢复); 专注模式再收起标题栏与播放条并全屏.
+// 明暗默认跟系统 (设置页可改, 存进 config.json), 品牌色是博客粉
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import HxUi as Hx
 
-ApplicationWindow {
+Hx.AppWindow {
     id: win
     width: 1160
     height: 740
     minimumWidth: 900
     minimumHeight: 560
     visible: false
-    flags: Qt.Window | Qt.FramelessWindowHint
-    color: "transparent"
+    closeHides: true
+    // 写作页里的网页很重: 侧栏在渲染线程上平移, 内容区只在换页时排一次版
+    sidebarMotion: "overlay"
+    showTitleBar: !focusMode
     title: player.current >= 0 ? player.title + " · " + Qt.application.displayName : Qt.application.displayName
-    font.family: Theme.fontFamily
-    // Basic 风格的菜单与滚动条按调色板着色, 统一成暗色
-    palette.window: Theme.surface0
-    palette.windowText: Theme.text
-    palette.base: Theme.surface0
-    palette.text: Theme.text
-    palette.button: Theme.surface0
-    palette.buttonText: Theme.text
-    // Hx.Theme.accent 是中性灰 (不是品牌粉), 这里当中间层次的底色
-    palette.light: Hx.Theme.secondary
-    palette.midlight: Hx.Theme.accent
-    palette.mid: Hx.Theme.textFaint
-    palette.dark: Hx.Theme.mutedForeground
-    palette.highlight: Theme.accent
-    palette.highlightedText: Theme.inkOnAccent
+    titleText: page === 2 ? "" : page === 1 ? "设置与性能" : player.current >= 0 ? player.title + (player.artist ? "  ·  " + player.artist : "") : ""
+    titleSize: Hx.Theme.fontSmall
+    titleActions: [
+        Hx.IconButton { iconName: "info"; tip: "关于"; onClicked: about.open() }
+    ]
+    titleLeading: [
+        Hx.Button {
+            visible: win.page === 2
+            size: "sm"
+            kind: "ghost"
+            iconName: "chevron-left"
+            text: "返回音乐"
+            tip: "收起写作, 回到曲库"
+            onClicked: win.page = 0
+        },
+        Loader {
+            visible: win.page === 2
+            active: win.page === 2 && win.writeItem !== null
+            Layout.fillWidth: true
+            sourceComponent: WriteTools { page: win.writeItem }
+        }
+    ]
 
     property int page: 0 // 0 曲库, 1 设置与性能, 2 写作
     property bool focusMode: false
     property int visibilityBeforeFocus: Window.Windowed
+    property var writeItem: null
+    property var perfItem: null
+    property var listView: null
     // 写作页与专注模式只留文件树一条侧栏
     readonly property bool navCollapsed: page === 2 || focusMode
-    readonly property bool maximized: visibility === Window.Maximized || visibility === Window.FullScreen
-    readonly property int r: maximized ? 0 : Theme.radiusLg
+    readonly property bool playerShown: !focusMode && (page !== 2 || (writer.layout.player || "full") === "full")
 
-    function toggleMaximized() { if (maximized) showNormal(); else showMaximized(); }
     function openAbout() { about.open(); }
     function pickRepo() { repoPicker.open(writer.repo); }
     function toggleFocus() {
@@ -54,22 +66,27 @@ ApplicationWindow {
         }
     }
     onPageChanged: if (page !== 2 && focusMode) toggleFocus()
+    onNavCollapsedChanged: nav.collapsed = navCollapsed
+    Component.onCompleted: {
+        Hx.Theme.brandOverride = "#ff88ff";
+        Hx.Theme.mode = app.themeMode; // 设置页选过的明暗 (config.json), 默认跟随系统
+    }
 
     // 写作页里空格, Ctrl+方向键归编辑器
     Shortcut { enabled: win.page !== 2; sequence: "Space"; onActivated: player.toggle() }
-    Shortcut { enabled: win.page !== 2; sequence: "Ctrl+F"; onActivated: { win.page = 0; search.focusField(); } }
+    Shortcut { enabled: win.page !== 2; sequence: "Ctrl+F"; onActivated: { win.page = 0; if (libraryItem.item) libraryItem.item.focusSearch(); } }
     Shortcut { enabled: win.page !== 2; sequence: "Ctrl+Right"; onActivated: player.next() }
     Shortcut { enabled: win.page !== 2; sequence: "Ctrl+Left"; onActivated: player.prev() }
 
     // 回到窗口: write.json, VSCode 设置与打开的文件可能在外部改过
-    onActiveChanged: if (active && page === 2 && writePage.started) { writer.reload(); writer.command({ type: "refresh" }); }
+    onActiveChanged: if (active && page === 2 && writeItem && writeItem.started) { writer.reload(); writer.command({ type: "refresh" }); }
     Connections {
         target: app
         function onWriterRequested() { win.page = 2; }
     }
     Connections {
         target: writer
-        function onToast(text, error) { toast.show(text, error); }
+        function onToast(text, error) { win.toast(text, error ? "error" : "success"); }
     }
 
     // 性能页只在看得见时采样
@@ -81,259 +98,95 @@ ApplicationWindow {
     FolderPicker { id: folderPicker; onPicked: folder => app.addMusicDir(folder) }
     FolderPicker {
         id: repoPicker
-        title: "选择博客仓库"
+        heading: "选择博客仓库"
         places: (writer.repo, writer.places())
-        markIcon: Theme.icon.edit
+        markIcon: "square-pen"
         describe: path => writer.describeRepo(path)
         onPicked: folder => writer.setRepo(folder)
     }
 
-    Rectangle {
-        id: frame
+    sidebar: NavPane {
+        id: nav
+        page: win.page
+        onNavigate: p => win.page = p
+        onAddFolder: folderPicker.open()
+    }
+
+    Item {
         anchors.fill: parent
-        radius: win.r
-        color: Theme.bg
-        border.color: Theme.borderStrong
-        border.width: win.maximized ? 0 : 1
 
-        // 内容区换页时一次定好位置与大小; 侧栏与播放条只平移与淡入淡出 (SlideToggle), 动画的每一帧
-        // 都不重新布局曲目列表或写作页的网页
+        Hx.PageHost {
+            id: host
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.bottom: playerSlot.top
+            // 三页都留着: 写作页的网页与曲目列表不重建
+            cacheSize: 3
+            order: ["library", "settings", "write"]
+            current: order[win.page]
+            pages: ({ library: libraryPage, settings: settingsPage, write: writePage })
+        }
+        // 播放条占的位置, 换页时一次到位; 条本身叠在下面滑动
+        Item { id: playerSlot; anchors.bottom: parent.bottom; width: parent.width; height: win.playerShown ? 92 : 0 }
+
+        // ---- 播放条 ----
         Item {
-            id: body
-            anchors.fill: parent
-            anchors.margins: frame.border.width
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 92
             clip: true
-
-            Item {
-                id: right
-                anchors.fill: parent
-                anchors.leftMargin: win.navCollapsed ? 0 : nav.width
-
-                ColumnLayout {
-                    anchors.fill: parent
-                    spacing: 0
-
-                    TitleBar {
-                        visible: !win.focusMode
-                        window: win
-                        writing: win.page === 2
-                        tools: Component { WriteTools { page: writePage } }
-                        Layout.fillWidth: true
-                        onBack: win.page = 0
-                    }
-
-                    Item {
-                        id: pages
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-
-                        // StackLayout 立刻藏起旧页; 新页在渲染线程上淡入并上移一点
-                        StackLayout {
-                            id: stack
-                            width: pages.width
-                            height: pages.height
-                            currentIndex: win.page
-                            onCurrentIndexChanged: { pageFade.restart(); pageRise.restart(); }
-
-                            // 曲库页
-                            ColumnLayout {
-                                spacing: 0
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.leftMargin: 20
-                                    Layout.rightMargin: 20
-                                    Layout.bottomMargin: 10
-                                    spacing: 14
-                                    ColumnLayout {
-                                        spacing: 2
-                                        Text {
-                                            text: tracks.group !== "" ? tracks.group : ["全部歌曲", "博客曲库", "本地音乐"][tracks.origin]
-                                            color: Theme.text
-                                            font.pixelSize: 22
-                                            font.bold: true
-                                        }
-                                        Text {
-                                            text: tracks.count + " 首" + (app.libraryStatus !== "" ? "  ·  " + app.libraryStatus : "")
-                                            color: app.libraryStatus !== "" ? Theme.gold : Theme.textFaint
-                                            font.pixelSize: 12
-                                        }
-                                    }
-                                    Item { Layout.fillWidth: true }
-                                    FieldBox {
-                                        id: search
-                                        Layout.preferredWidth: search.field.activeFocus || search.text.length ? 300 : 220
-                                        Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.durMed; easing.type: Easing.OutCubic } }
-                                        icon: Theme.icon.search
-                                        placeholder: "搜索歌名, 歌手, 专辑"
-                                        onTextChanged: tracks.query = text
-                                    }
-                                    // 排序
-                                    PillButton {
-                                        icon: Theme.icon.sort
-                                        text: ["默认顺序", "歌名", "歌手", "最近添加", "时长"][tracks.sortBy]
-                                        onClicked: sortMenu.opened ? sortMenu.close() : sortMenu.open()
-                                        OptionMenu {
-                                            id: sortMenu
-                                            y: parent.height + 6
-                                            x: parent.width - width
-                                            options: ["默认顺序", "歌名", "歌手", "最近添加", "时长"]
-                                            current: tracks.sortBy
-                                            onPicked: i => tracks.sortBy = i
-                                        }
-                                    }
-                                }
-
-                                // 表头
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.leftMargin: 18
-                                    Layout.rightMargin: 32
-                                    Layout.preferredHeight: 26
-                                    spacing: 12
-                                    HeaderText { text: "#"; Layout.preferredWidth: 36; horizontalAlignment: Text.AlignHCenter }
-                                    HeaderText { text: "歌曲"; Layout.fillWidth: true; Layout.leftMargin: 52 }
-                                    HeaderText { text: tracks.origin === 2 ? "专辑" : "专辑 / 番剧"; Layout.preferredWidth: Math.max(90, (list.width - 20) * 0.24) }
-                                    HeaderText { text: "时长"; Layout.preferredWidth: 56; horizontalAlignment: Text.AlignRight }
-                                    HeaderText { text: "歌词"; Layout.preferredWidth: 76; horizontalAlignment: Text.AlignHCenter }
-                                    HeaderText { text: "来源"; Layout.preferredWidth: 48; horizontalAlignment: Text.AlignHCenter }
-                                }
-                                Rectangle { Layout.fillWidth: true; Layout.leftMargin: 20; Layout.rightMargin: 20; height: 1; color: Theme.border }
-
-                                ListView {
-                                    id: list
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    Layout.leftMargin: 10
-                                    Layout.rightMargin: 10
-                                    Layout.topMargin: 4
-                                    clip: true
-                                    model: tracks
-                                    // 滚出去的行放回池里给新出现的行用, 不再每行重建
-                                    reuseItems: true
-                                    // 上下各预建两屏的行: 新行与它的封面在滚进视口前就建好, 解码完, 往下滚时不再一行行冒出来;
-                                    // 缓冲区里的行由 ListView 异步孵化, 不卡当前帧
-                                    cacheBuffer: Math.max(0, height * 2)
-                                    spacing: 2
-                                    boundsBehavior: Flickable.StopAtBounds
-                                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                                    displaced: Transition { NumberAnimation { properties: "y"; duration: Theme.dur; easing.type: Easing.OutCubic } }
-                                    // 全部歌曲滚到底 (或一屏放得下) 才扫本地歌, 首屏只有博客曲库; 换页时列表看不见, 那时的 atYEnd 不算
-                                    readonly property bool wantsLocal: win.page === 0 && visible && height > 0 && atYEnd && count > 0 && contentHeight > 0 && tracks.origin === 0 && tracks.group === ""
-                                    onWantsLocalChanged: if (wantsLocal) tracks.loadLocal()
-                                    delegate: TrackRow {
-                                        width: list.width - 12
-                                        onActivated: tracks.play(index)
-                                    }
-                                    Column {
-                                        anchors.centerIn: parent
-                                        visible: list.count === 0
-                                        spacing: 12
-                                        Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: tracks.scanning && tracks.origin !== 1 ? "正在扫描本地歌曲…" : tracks.origin === 2 ? "这里还没有本地歌曲" : (tracks.query !== "" ? "没有匹配的歌" : "曲库加载中…")
-                                            color: Theme.textFaint
-                                            font.pixelSize: 14
-                                        }
-                                        PillButton {
-                                            visible: tracks.origin === 2 && !tracks.scanning
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            kind: "accent"
-                                            icon: Theme.icon.folderAdd
-                                            text: "添加音乐文件夹"
-                                            onClicked: folderPicker.open()
-                                        }
-                                    }
-                                }
-                            }
-
-                            PerfPage { id: perfPage }
-
-                            WritePage {
-                                id: writePage
-                                shown: win.page === 2 && win.visible
-                                focusMode: win.focusMode
-                                bottomRadius: playerFrame.shown ? 0 : Math.max(0, win.r - 1)
-                                onToggleFocus: win.toggleFocus()
-                                onOpenSettings: { win.page = 1; perfPage.showWriter(); }
-                                onPickRepo: win.pickRepo()
-                            }
-                        }
-                        OpacityAnimator { id: pageFade; target: stack; from: 0; to: 1; duration: Theme.durMed; easing.type: Easing.OutCubic }
-                        YAnimator { id: pageRise; target: stack; from: 12; to: 0; duration: Theme.durMed; easing.type: Easing.OutCubic }
-                    }
-
-                    // 播放条占的位置, 换页时一次到位; 条本身叠在下面滑动
-                    Item { Layout.fillWidth: true; Layout.preferredHeight: playerFrame.shown ? 92 : 0 }
-                }
-
-                // ---- 播放条 ----
-                Item {
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
+            Rectangle {
+                id: playerFrame
+                width: parent.width
+                height: 92
+                color: Hx.Theme.card
+                Hx.Divider { width: parent.width; anchors.top: parent.top }
+                PlayerBar {
+                    width: parent.width
                     height: 92
-                    Rectangle {
-                        id: playerFrame
-                        readonly property bool shown: !win.focusMode && (win.page !== 2 || writePage.playerMode === "full")
-                        width: parent.width
-                        height: 92
-                        color: Theme.surface0
-                        radius: win.r
-                        // 只留右下角圆角; 侧栏收起时左下角也圆
-                        Rectangle { width: parent.width; height: parent.radius; color: parent.color }
-                        Rectangle { width: parent.radius; height: win.navCollapsed ? parent.radius : parent.height; color: parent.color }
-                        Rectangle { width: parent.width; height: 1; color: Theme.border }
-                        PlayerBar {
-                            width: parent.width
-                            height: 92
-                            collapsible: win.page === 2
-                            onCollapse: writer.setLayout("player", "mini")
-                        }
-                    }
-                    // 收起时连同压在顶边外 9px 的进度条一起滑出窗口底边
-                    SlideToggle { target: playerFrame; shown: playerFrame.shown; vertical: true; distance: 92 + 9 }
+                    collapsible: win.page === 2
+                    onCollapse: writer.setLayout("player", "mini")
                 }
+                // 收起时连同压在顶边外的进度条一起滑出窗口底边 (渲染线程上的 Animator, 不重排)
+                opacity: win.playerShown ? 1 : 0
+                y: win.playerShown ? 0 : 92 + 9
+                Behavior on y { YAnimator { duration: Hx.Theme.durBase; easing.type: Easing.BezierSpline; easing.bezierCurve: Hx.Theme.easeOut } }
+                Behavior on opacity { OpacityAnimator { duration: Hx.Theme.durBase } }
+                visible: opacity > 0
             }
+        }
+    }
 
-            // ---- 侧栏 ---- 叠在内容区上面, 收起时向左滑出
-            NavPane {
-                id: nav
-                height: parent.height
-                radius: win.r
-                page: win.page
-                onNavigate: p => win.page = p
-                onOpenAbout: about.open()
-                onAddFolder: folderPicker.open()
-            }
-            SlideToggle { target: nav; shown: !win.navCollapsed; distance: -nav.width }
+    Component {
+        id: libraryPage
+        LibraryPage {
+            id: lib
+            shown: win.page === 0
+            onAddFolder: folderPicker.open()
+            Component.onCompleted: { libraryItem.item = lib; win.listView = lib.list; }
+        }
+    }
+    QtObject { id: libraryItem; property var item: null }
+    Component {
+        id: settingsPage
+        PerfPage { id: perfPage; Component.onCompleted: win.perfItem = perfPage }
+    }
+    Component {
+        id: writePage
+        WritePage {
+            id: wp
+            shown: win.page === 2 && win.visible
+            focusMode: win.focusMode
+            bottomRadius: win.playerShown ? 0 : Math.max(0, win.cornerRadius - 1)
+            onToggleFocus: win.toggleFocus()
+            onOpenSettings: { win.page = 1; if (win.perfItem) win.perfItem.showWriter(); }
+            onPickRepo: win.pickRepo()
+            Component.onCompleted: win.writeItem = wp
         }
     }
 
     // 性能脚本, 只在 HXDL_PERF_SCRIPT=1 时建
-    Loader { active: perfTrace.scripted; source: "PerfScript.qml"; onLoaded: { item.win = win; item.list = list; } }
-
-    Toast { id: toast; y: parent.height - height - (playerFrame.shown ? 116 : 48) }
-
-    // 无边窗口的边缘缩放 (KWin 支持 startSystemResize)
-    component Edge: MouseArea {
-        property int edges
-        hoverEnabled: true
-        enabled: !win.maximized
-        onPressed: win.startSystemResize(edges)
-    }
-    Edge { edges: Qt.LeftEdge; x: 0; y: 8; width: 5; height: parent.height - 16; cursorShape: Qt.SizeHorCursor }
-    Edge { edges: Qt.RightEdge; x: parent.width - 5; y: 8; width: 5; height: parent.height - 16; cursorShape: Qt.SizeHorCursor }
-    Edge { edges: Qt.TopEdge; x: 8; y: 0; width: parent.width - 16; height: 5; cursorShape: Qt.SizeVerCursor }
-    Edge { edges: Qt.BottomEdge; x: 8; y: parent.height - 5; width: parent.width - 16; height: 5; cursorShape: Qt.SizeVerCursor }
-    Edge { edges: Qt.LeftEdge | Qt.TopEdge; width: 10; height: 10; cursorShape: Qt.SizeFDiagCursor }
-    Edge { edges: Qt.RightEdge | Qt.BottomEdge; x: parent.width - 10; y: parent.height - 10; width: 10; height: 10; cursorShape: Qt.SizeFDiagCursor }
-    Edge { edges: Qt.RightEdge | Qt.TopEdge; x: parent.width - 10; width: 10; height: 10; cursorShape: Qt.SizeBDiagCursor }
-    Edge { edges: Qt.LeftEdge | Qt.BottomEdge; y: parent.height - 10; width: 10; height: 10; cursorShape: Qt.SizeBDiagCursor }
-
-    component HeaderText: Text {
-        color: Theme.textFaint
-        font.pixelSize: 11
-        elide: Text.ElideRight
-    }
+    Loader { active: perfTrace.scripted && win.listView !== null; source: "PerfScript.qml"; onLoaded: { item.win = win; item.list = win.listView; } }
 }

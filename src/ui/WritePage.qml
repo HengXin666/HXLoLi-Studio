@@ -4,7 +4,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import QtQuick.Shapes
+import HxUi as Hx
 
 Item {
     id: page
@@ -39,7 +39,7 @@ Item {
     // 之前编辑区显示底色占位
     property bool started: false
     onShownChanged: if (shown && !started) startLater.restart()
-    Timer { id: startLater; interval: Theme.durMed + 34; onTriggered: if (page.shown) page.started = true }
+    Timer { id: startLater; interval: Hx.Theme.durBase + 34; onTriggered: if (page.shown) page.started = true }
 
     function newDaily() {
         const k = writer.kinds.find(x => !x.askTitle);
@@ -103,7 +103,7 @@ Item {
         anchors.fill: parent
         spacing: 0
 
-        Rectangle { visible: !page.focusMode; Layout.fillWidth: true; height: 1; color: Theme.border }
+        Rectangle { visible: !page.focusMode; Layout.fillWidth: true; height: 1; color: Hx.Theme.border }
 
         RowLayout {
             Layout.fillWidth: true
@@ -146,8 +146,8 @@ Item {
                 z: 1
                 Layout.preferredWidth: 1
                 Layout.fillHeight: true
-                color: dragging || grip.containsMouse ? Theme.accent : Theme.border
-                Behavior on color { ColorAnimation { duration: Theme.dur } }
+                color: dragging || grip.containsMouse ? Hx.Theme.brand : Hx.Theme.border
+                Behavior on color { ColorAnimation { duration: Hx.Theme.durFast } }
                 MouseArea {
                     id: grip
                     property real startX: 0
@@ -198,9 +198,9 @@ Item {
                         y: (ListView.view.height - height) / 2
                         width: Math.min(tabRow.implicitWidth + 20, 240)
                         height: 32
-                        radius: Theme.radiusSm
-                        color: on ? Theme.accentSoft : (tabHover.hovered ? Theme.surface1 : "transparent")
-                        Behavior on color { ColorAnimation { duration: Theme.dur } }
+                        radius: Hx.Theme.radiusSm
+                        color: on ? Hx.Theme.brandSoft : (tabHover.hovered ? Hx.Theme.hover : "transparent")
+                        Behavior on color { ColorAnimation { duration: Hx.Theme.durFast } }
                         // 当前标签底部的主色横条, 同侧栏的竖条
                         Rectangle {
                             width: tab.on ? parent.width * 0.4 : 0
@@ -208,8 +208,8 @@ Item {
                             radius: 1
                             anchors.bottom: parent.bottom
                             anchors.horizontalCenter: parent.horizontalCenter
-                            color: Theme.accent
-                            Behavior on width { NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+                            color: Hx.Theme.brand
+                            Behavior on width { NumberAnimation { duration: Hx.Theme.durFast; easing.type: Easing.OutCubic } }
                         }
                         HoverHandler { id: tabHover }
                         MouseArea {
@@ -225,23 +225,19 @@ Item {
                             anchors.leftMargin: 10
                             anchors.rightMargin: 4
                             spacing: 6
-                            Shape {
+                            Hx.Icon {
+                                name: tab.modelData.image ? "image" : "file-text"
+                                size: 14
+                                color: tab.on ? Hx.Theme.brand : Hx.Theme.textFaint
                                 Layout.preferredWidth: 14
                                 Layout.preferredHeight: 14
-                                preferredRendererType: Shape.CurveRenderer
-                                ShapePath {
-                                    strokeWidth: -1
-                                    fillColor: tab.on ? Theme.accent : Theme.textFaint
-                                    scale: Qt.size(14 / 24, 14 / 24)
-                                    PathSvg { path: tab.modelData.image ? Theme.icon.image : Theme.icon.doc }
-                                }
                             }
                             Text {
                                 Layout.fillWidth: true
                                 text: tab.modelData.name
                                 // Git 状态色, 同文件树与 VSCode 的标签
                                 readonly property string mark: (writer.git.files || {})[tab.modelData.rel] || ""
-                                color: mark !== "" ? writer.git.colors[mark] : tab.on || tabHover.hovered ? Theme.text : Theme.textDim
+                                color: mark !== "" ? writer.git.colors[mark] : tab.on || tabHover.hovered ? Hx.Theme.foreground : Hx.Theme.mutedForeground
                                 font.pixelSize: 12
                                 elide: Text.ElideMiddle
                             }
@@ -253,15 +249,15 @@ Item {
                                     visible: tab.modelData.dirty && !tabHover.hovered
                                     anchors.centerIn: parent
                                     width: 8; height: 8; radius: 4
-                                    color: Theme.gold
+                                    color: Hx.Theme.warning
                                 }
-                                IconButton {
+                                Hx.IconButton {
                                     anchors.centerIn: parent
                                     visible: !tab.modelData.dirty || tabHover.hovered
                                     opacity: tab.on || tabHover.hovered ? 1 : 0.5
                                     size: 22
                                     iconSize: 12
-                                    path: Theme.icon.close
+                                    iconName: "x"
                                     tip: "关闭 (Ctrl+W)"
                                     onClicked: writer.command({ type: "close", rel: tab.modelData.rel })
                                 }
@@ -278,7 +274,7 @@ Item {
                     Layout.rightMargin: 10
                     Layout.bottomMargin: 6
                     implicitHeight: 40
-                    radius: Theme.radiusMd
+                    radius: Hx.Theme.radiusLg
                     color: Qt.rgba(1, 196 / 255, 64 / 255, 0.1)
                     border.color: Qt.rgba(1, 196 / 255, 64 / 255, 0.35)
                     RowLayout {
@@ -286,15 +282,10 @@ Item {
                         anchors.leftMargin: 12
                         anchors.rightMargin: 6
                         spacing: 8
-                        Shape {
-                            Layout.preferredWidth: 16
-                            Layout.preferredHeight: 16
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath { strokeWidth: -1; fillColor: Theme.gold; scale: Qt.size(16 / 24, 16 / 24); PathSvg { path: Theme.icon.warning } }
-                        }
-                        Text { Layout.fillWidth: true; text: "文件在外部被修改过"; color: Theme.gold; font.pixelSize: 13 }
-                        PillButton { size: 28; text: "载入磁盘上的版本"; onClicked: writer.command({ type: "reload" }) }
-                        PillButton { size: 28; kind: "tint"; text: "用这里的覆盖"; onClicked: writer.command({ type: "overwrite" }) }
+                        Hx.Icon { name: "triangle-alert"; size: 16; color: Hx.Theme.warning; Layout.preferredWidth: 16; Layout.preferredHeight: 16 }
+                        Text { Layout.fillWidth: true; text: "文件在外部被修改过"; color: Hx.Theme.warning; font.pixelSize: 13 }
+                        Hx.Button { size: "sm"; text: "载入磁盘上的版本"; onClicked: writer.command({ type: "reload" }) }
+                        Hx.Button { size: "sm"; kind: "soft"; text: "用这里的覆盖"; onClicked: writer.command({ type: "overwrite" }) }
                     }
                 }
 
@@ -314,7 +305,7 @@ Item {
                     // 没有打开的文档 / 没选仓库 / 还在载入
                     Rectangle {
                         anchors.fill: parent
-                        color: Theme.bg
+                        color: Hx.Theme.background
                         visible: !page.hasDoc || !page.doc.ready
                         ColumnLayout {
                             anchors.centerIn: parent
@@ -323,7 +314,7 @@ Item {
                             Text {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: writer.webDir === "" ? "这个版本没有编译写作编辑器" : writer.hasRepo ? "写点什么吧" : "先选博客仓库"
-                                color: Theme.text
+                                color: Hx.Theme.foreground
                                 font.pixelSize: 22
                                 font.bold: true
                             }
@@ -332,7 +323,7 @@ Item {
                                 visible: writer.webDir !== ""
                                 text: writer.hasRepo ? "Ctrl+Alt+D 新建今天的日报  ·  Ctrl+Alt+N 新建文章  ·  左边的文件树里打开已有的"
                                                      : "选一个博客的 git 仓库, 文件树, 新建与发布都在它里面"
-                                color: Theme.textFaint
+                                color: Hx.Theme.textFaint
                                 font.pixelSize: 12
                             }
                             RowLayout {
@@ -340,16 +331,16 @@ Item {
                                 Layout.topMargin: 6
                                 visible: writer.webDir !== ""
                                 spacing: 10
-                                PillButton { visible: writer.hasRepo; kind: "accent"; icon: Theme.icon.today; text: "新建日报"; onClicked: page.newDaily() }
-                                PillButton { visible: writer.hasRepo; icon: Theme.icon.noteAdd; text: "新建文章"; onClicked: page.newArticle() }
-                                PillButton { visible: !writer.hasRepo; kind: "accent"; icon: Theme.icon.folder; text: "选择博客仓库"; onClicked: page.pickRepo() }
+                                Hx.Button { visible: writer.hasRepo; kind: "primary"; iconName: "calendar"; text: "新建日报"; onClicked: page.newDaily() }
+                                Hx.Button { visible: writer.hasRepo; iconName: "plus"; text: "新建文章"; onClicked: page.newArticle() }
+                                Hx.Button { visible: !writer.hasRepo; kind: "primary"; iconName: "folder"; text: "选择博客仓库"; onClicked: page.pickRepo() }
                             }
                         }
                     }
                 }
 
                 // ---- 状态 ----
-                Rectangle { visible: !page.focusMode; Layout.fillWidth: true; height: 1; color: Theme.border }
+                Rectangle { visible: !page.focusMode; Layout.fillWidth: true; height: 1; color: Hx.Theme.border }
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 28
@@ -357,22 +348,22 @@ Item {
                     Layout.rightMargin: 14
                     spacing: 16
                     opacity: page.focusMode && !statusHover.hovered ? 0.5 : 1
-                    Behavior on opacity { NumberAnimation { duration: Theme.dur } }
+                    Behavior on opacity { NumberAnimation { duration: Hx.Theme.durFast } }
                     HoverHandler { id: statusHover }
-                    Text { Layout.fillWidth: true; text: page.doc.active || ""; color: Theme.textFaint; font.pixelSize: 11; elide: Text.ElideMiddle }
+                    Text { Layout.fillWidth: true; text: page.doc.active || ""; color: Hx.Theme.textFaint; font.pixelSize: 11; elide: Text.ElideMiddle }
                     Text {
                         visible: page.exactOn
                         readonly property var st: writer.exact
                         text: st.phase === "starting" ? "精确预览启动中…" : st.phase === "failed" ? "精确预览失败: " + (st.log || "").split("\n").filter(x => x).slice(-1)[0] : st.phase === "ready" ? "精确预览 " + st.url : ""
-                        color: st.phase === "failed" ? Theme.danger : Theme.textFaint
+                        color: st.phase === "failed" ? Hx.Theme.destructive : Hx.Theme.textFaint
                         font.pixelSize: 11
                         elide: Text.ElideRight
                         Layout.maximumWidth: 360
                     }
                     FocusTimer { visible: page.focusMode && writer.timer; running: visible }
-                    Text { visible: page.hasDoc && !!page.doc.image; text: page.doc.image || ""; color: Theme.textDim; font.pixelSize: 11; font.features: { "tnum": 1 } }
-                    Text { visible: page.hasDoc && page.doc.words >= 0; text: page.doc.words + " 字"; color: Theme.textDim; font.pixelSize: 11 }
-                    Text { visible: page.hasDoc && !!page.doc.line; text: "行 " + page.doc.line + ", 列 " + page.doc.column; color: Theme.textFaint; font.pixelSize: 11; font.features: { "tnum": 1 } }
+                    Text { visible: page.hasDoc && !!page.doc.image; text: page.doc.image || ""; color: Hx.Theme.mutedForeground; font.pixelSize: 11; font.features: { "tnum": 1 } }
+                    Text { visible: page.hasDoc && page.doc.words >= 0; text: page.doc.words + " 字"; color: Hx.Theme.mutedForeground; font.pixelSize: 11 }
+                    Text { visible: page.hasDoc && !!page.doc.line; text: "行 " + page.doc.line + ", 列 " + page.doc.column; color: Hx.Theme.textFaint; font.pixelSize: 11; font.features: { "tnum": 1 } }
                 }
             }
         }
@@ -386,15 +377,10 @@ Item {
         spacing: 4
         onRunningChanged: secs = 0
         Timer { running: ft.running; interval: 1000; repeat: true; onTriggered: ft.secs += 1 }
-        Shape {
-            Layout.preferredWidth: 14
-            Layout.preferredHeight: 14
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath { strokeWidth: -1; fillColor: Theme.accent; scale: Qt.size(14 / 24, 14 / 24); PathSvg { path: Theme.icon.timer } }
-        }
+        Hx.Icon { name: "timer"; size: 14; color: Hx.Theme.brand; Layout.preferredWidth: 14; Layout.preferredHeight: 14 }
         Text {
             text: String(Math.floor(ft.secs / 60)).padStart(2, "0") + ":" + String(ft.secs % 60).padStart(2, "0")
-            color: Theme.accent
+            color: Hx.Theme.brand
             font.pixelSize: 11
             font.features: { "tnum": 1 }
         }

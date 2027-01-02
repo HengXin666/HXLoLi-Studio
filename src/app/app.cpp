@@ -5,6 +5,7 @@
 #include "app/lyrics_session.h"
 #include "app/migrate.h"
 #include "app/remote.h"
+#include "app/shots.h"
 #include "app/tray.h"
 #include "library/library.h"
 #include "mpris/mpris.h"
@@ -197,6 +198,7 @@ void App::showMain() {
         }
         if (auto *w = qobject_cast<QQuickWindow *>(engine_->rootObjects().constFirst()))
             PerfTrace::instance()->attach(w);
+        startShots(engine_.get());
     }
     if (auto *w = qobject_cast<QQuickWindow *>(engine_->rootObjects().constFirst())) {
         w->show();
@@ -358,6 +360,17 @@ void App::setRenderQuality(int q) {
     ctl_->setQuality(q);
     session_->setMaxCanvasScale(canvasScaleCap(ctl_->config().quality));
     emit overlayChanged();
+}
+
+QString App::themeMode() const {
+    return ctl_->config().themeMode;
+}
+
+void App::setThemeMode(const QString &mode) {
+    const QString before = ctl_->config().themeMode;
+    ctl_->setThemeMode(mode);
+    if (ctl_->config().themeMode != before)
+        emit themeModeChanged();
 }
 
 QString App::overlayScreen() const {

@@ -1,6 +1,7 @@
 // 曲目行 (酷狗式): 序号 | 封面 + 歌名 / 歌手 | 专辑或番剧 | 时长 | 歌词 | 来源; 右侧几列定宽, 不挤专辑
 import QtQuick
 import QtQuick.Layouts
+import HxUi as Hx
 
 Rectangle {
     id: row
@@ -22,13 +23,13 @@ Rectangle {
     readonly property int colOrigin: 48
 
     height: 58
-    radius: Theme.radiusMd
-    color: isCurrent ? Theme.accentSoft : (hover.hovered ? Theme.surface1 : "transparent")
+    radius: Hx.Theme.radiusLg
+    color: isCurrent ? Hx.Theme.brandSoft : (hover.hovered ? Hx.Theme.hover : "transparent")
     // 行由 ListView 复用: 换成另一首时颜色直接到位, 不从上一首的高亮渐变过来
     property bool animate: true
     ListView.onPooled: animate = false
     ListView.onReused: animate = true
-    Behavior on color { enabled: row.animate; ColorAnimation { duration: Theme.dur } }
+    Behavior on color { enabled: row.animate; ColorAnimation { duration: Hx.Theme.durFast } }
 
     function fmt(ms) {
         if (!ms || ms <= 0) return "";
@@ -48,7 +49,7 @@ Rectangle {
                 anchors.centerIn: parent
                 visible: !row.isCurrent && !hover.hovered
                 text: row.index + 1
-                color: Theme.textFaint
+                color: Hx.Theme.textFaint
                 font.pixelSize: 12
             }
             // 当前这首: 播放时三根条跟着实时电平跳, 暂停时静止; 悬停: 播放键; 只在用到的那一行才建
@@ -64,11 +65,11 @@ Rectangle {
             Loader {
                 anchors.centerIn: parent
                 active: hover.hovered
-                sourceComponent: IconButton {
+                sourceComponent: Hx.IconButton {
                     size: 28
                     iconSize: 18
                     active: true
-                    path: row.isCurrent && player.playing ? Theme.icon.pause : Theme.icon.play
+                    iconName: row.isCurrent && player.playing ? "pause" : "play"
                     onClicked: row.isCurrent ? player.toggle() : row.activated()
                 }
             }
@@ -77,7 +78,7 @@ Rectangle {
             source: row.cover // 本地歌是 80 px 的方形小封面
             size: 40
             scale: hover.hovered ? 1.06 : 1
-            Behavior on scale { ScaleAnimator { duration: Theme.dur; easing.type: Easing.OutCubic } }
+            Behavior on scale { ScaleAnimator { duration: Hx.Theme.durFast; easing.type: Easing.OutCubic } }
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -86,7 +87,7 @@ Rectangle {
             MarqueeText {
                 Layout.fillWidth: true
                 text: row.title
-                color: row.isCurrent ? Theme.accent : Theme.text
+                color: row.isCurrent ? Hx.Theme.brand : Hx.Theme.foreground
                 font.pixelSize: 14
                 running: hover.hovered
             }
@@ -94,7 +95,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: row.artist
                 textFormat: Text.PlainText
-                color: Theme.textDim
+                color: Hx.Theme.mutedForeground
                 font.pixelSize: 12
                 elide: Text.ElideRight
             }
@@ -103,7 +104,7 @@ Rectangle {
             Layout.preferredWidth: Math.max(90, row.width * 0.24)
             text: row.album
             textFormat: Text.PlainText
-            color: Theme.textFaint
+            color: Hx.Theme.textFaint
             font.pixelSize: 12
             elide: Text.ElideRight
         }
@@ -111,26 +112,26 @@ Rectangle {
             Layout.preferredWidth: row.colTime
             horizontalAlignment: Text.AlignRight
             text: row.fmt(row.duration)
-            color: Theme.textFaint
+            color: Hx.Theme.textFaint
             font.pixelSize: 12
         }
         Item {
             Layout.preferredWidth: row.colLyric
             Layout.fillHeight: true
-            Badge {
+            Hx.Badge {
                 anchors.centerIn: parent
                 visible: row.lyricCount > 0
                 text: row.lyricCount > 1 ? "ASS ×" + row.lyricCount : "ASS"
-                tint: Theme.accent
+                tone: "brand"
             }
         }
         Item {
             Layout.preferredWidth: row.colOrigin
             Layout.fillHeight: true
-            Badge {
+            Hx.Badge {
                 anchors.centerIn: parent
                 text: row.local ? "本地" : "博客"
-                tint: row.local ? Theme.imouto : Theme.gold
+                tone: row.local ? "info" : "warning"
             }
         }
     }

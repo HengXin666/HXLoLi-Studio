@@ -1,5 +1,6 @@
 // 正在播放标记: 三根底边对齐的条; 播放时高度是低, 中, 高三段的实时电平, 暂停时停成静止的暗条
 import QtQuick
+import HxUi as Hx
 
 Item {
     id: np
@@ -19,7 +20,7 @@ Item {
             width: 3
             radius: 1.5
             anchors.bottom: parent.bottom
-            color: Theme.accent
+            color: Hx.Theme.brand
             opacity: np.playing ? 1 : 0.5
             height: 3 + 11 * (np.playing ? (np.levels[index] ?? 0) : np.rest[index])
         }

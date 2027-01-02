@@ -177,6 +177,14 @@ void Controller::setQuality(int q) {
     saveConfig(cfg_);
 }
 
+void Controller::setThemeMode(const QString &mode) {
+    const QString m = mode == QLatin1String("light") || mode == QLatin1String("dark") ? mode : QStringLiteral("system");
+    if (m == cfg_.themeMode)
+        return;
+    cfg_.themeMode = m;
+    saveConfig(cfg_);
+}
+
 void Controller::moveTo(const QString &connector) {
     QScreen *to = screenByConnector(connector);
     QScreen *from = hub_.home();

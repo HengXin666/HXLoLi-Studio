@@ -4,6 +4,7 @@
 // 悬停图片在右侧出缩略图; 改名后按 VSCode 的 markdown.updateLinksOnFileMove 问要不要改链接
 import QtQuick
 import QtQuick.Controls.Basic
+import HxUi as Hx
 
 ListView {
     id: tree
@@ -29,7 +30,7 @@ ListView {
     clip: true
     spacing: 1
     boundsBehavior: Flickable.StopAtBounds
-    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+    ScrollBar.vertical: Hx.ScrollBar {}
     model: ListModel { id: rows }
 
     function indexOf(rel) {
@@ -91,13 +92,11 @@ ListView {
     property int target: -1
     readonly property var actions: target < 0 ? [] : rows.get(target).depth === 0 ? ["newFile", "newDir"] : ["newFile", "newDir", "rename", "remove"]
     readonly property var labels: ({ newFile: "新建文件", newDir: "新建文件夹", rename: "重命名", remove: "删除" })
+    readonly property var actionIcons: ({ newFile: "file", newDir: "folder-plus", rename: "pencil", remove: "trash-2" })
 
     function openMenu(i, item, x, y) {
         target = i;
-        const p = item.mapToItem(tree, x, y);
-        menu.x = Math.min(p.x, tree.width - menu.width - 4);
-        menu.y = p.y;
-        menu.open();
+        menu.popup(item, x, y);
     }
     function run(action) {
         const r = rows.get(target);
@@ -176,18 +175,15 @@ ListView {
         }
     }
 
-    OptionMenu {
+    Hx.Menu {
         id: menu
-        width: 148
-        current: -1
-        options: tree.actions.map(a => tree.labels[a])
-        dangerIndex: tree.actions.indexOf("remove")
+        model: tree.actions.map(a => ({ id: a, text: tree.labels[a], icon: tree.actionIcons[a], danger: a === "remove" }))
         // 菜单关上后再动手: 关菜单会把焦点还给之前的控件, 先建的输入框会被抢走焦点
         property string chosen: ""
-        onPicked: i => chosen = tree.actions[i]
+        onTriggered: id => chosen = id
         onClosed: if (chosen !== "") { const a = chosen; chosen = ""; tree.run(a); }
     }
-    ConfirmDialog {
+    Hx.ConfirmDialog {
         id: confirm
         property string rel: ""
         function ask(r, dir) {
@@ -198,16 +194,16 @@ ListView {
         }
         confirmText: "移到回收站"
         danger: true
-        onConfirmed: { writer.removeEntry(rel); tree.refreshAround(""); }
+        onAccepted: { writer.removeEntry(rel); tree.refreshAround(""); }
     }
 
-    ConfirmDialog {
+    Hx.ConfirmDialog {
         id: relinkAsk
         property string from: ""
         property string to: ""
         title: "更新 Markdown 链接?"
         confirmText: "更新链接"
-        onConfirmed: writer.relink(from, to)
+        onAccepted: writer.relink(from, to)
     }
 
     delegate: NavItem {
@@ -226,16 +222,16 @@ ListView {
         dense: true
         indent: depth * 14
         text: name
-        icon: dir ? (open ? Theme.icon.folderOpen : Theme.icon.folder) : /\.(md|mdx)$/i.test(name) ? Theme.icon.doc : Theme.icon.image
+        icon: dir ? (open ? "folder-open" : "folder") : /\.(md|mdx)$/i.test(name) ? "file-text" : "image"
         iconSource: writer.look.icons ? writer.fileIcon(name, dir, open, depth === 0) : ""
         selected: !dir && rel === tree.active
         editing: renaming
         editText: draft
-        fillSelected: tree.vsColor("list.activeSelectionBackground", Theme.accentSoft)
-        fillHover: tree.vsColor("list.hoverBackground", Theme.surface1)
-        ink: mark !== "" ? markColor : tree.vsColor("sideBar.foreground", Theme.textDim)
-        inkHover: mark !== "" ? markColor : tree.vsColor("list.hoverForeground", Theme.text)
-        inkSelected: mark !== "" ? markColor : tree.vsColor("list.activeSelectionForeground", Theme.accent)
+        fillSelected: tree.vsColor("list.activeSelectionBackground", Hx.Theme.brandSoft)
+        fillHover: tree.vsColor("list.hoverBackground", Hx.Theme.hover)
+        ink: mark !== "" ? markColor : tree.vsColor("sideBar.foreground", Hx.Theme.mutedForeground)
+        inkHover: mark !== "" ? markColor : tree.vsColor("list.hoverForeground", Hx.Theme.foreground)
+        inkSelected: mark !== "" ? markColor : tree.vsColor("list.activeSelectionForeground", Hx.Theme.brand)
         badge: mark === "" || mark === "I" ? "" : dir ? "●" : mark
         badgeColor: markColor
         onHoveredChanged: if (!dir && tree.isImage(name)) tree.hoverRow(item, rel, hovered)
@@ -257,7 +253,7 @@ ListView {
         anchors.centerIn: parent
         visible: tree.count === 0
         text: writer.hasRepo ? "这里没有文档" : "还没选博客仓库"
-        color: tree.vsColor("sideBar.foreground", Theme.textFaint)
+        color: tree.vsColor("sideBar.foreground", Hx.Theme.textFaint)
         font.pixelSize: 12
     }
 }
