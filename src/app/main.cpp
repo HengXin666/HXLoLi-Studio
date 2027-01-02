@@ -45,6 +45,8 @@ int main(int argc, char *argv[]) {
     // 整张建好后新字形只写进去. 代价是窗口第一次出来时多花约 2 秒建缓存. 用户自己设了就不动
     if (!qEnvironmentVariableIsSet("QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES"))
         qputenv("QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES", "1");
+    // 主窗口是 HX AppWindow: 侧栏玻璃要带透明通道的默认表面格式, 须在建第一个窗口之前设
+    hxui::prepareTranslucency();
     QApplication app(argc, argv);
     QApplication::setApplicationName(hxdl::kAppId);
     QApplication::setApplicationDisplayName(hxdl::kDisplayName);

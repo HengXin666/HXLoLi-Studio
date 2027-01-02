@@ -1,6 +1,7 @@
 // 圆角封面: 要等解码的才淡入, 缓存里已有的直接显示; 没有时显示音符
 import QtQuick
 import QtQuick.Layouts
+import HxUi as Hx
 
 Rectangle {
     id: c
@@ -10,8 +11,8 @@ Rectangle {
     Layout.preferredHeight: size
     implicitWidth: size
     implicitHeight: size
-    radius: size > 48 ? Theme.radiusMd : 6
-    color: Theme.surface2
+    radius: size > 48 ? Hx.Theme.radiusLg : 6
+    color: Hx.Theme.pressed
     // PreserveAspectCrop 的图不是方的才会画出边; 方图 (本地小封面) 不裁, 列表滚动时能合批
     clip: img.implicitWidth !== img.implicitHeight
     Image {
@@ -38,19 +39,19 @@ Rectangle {
                 opacity = status === Image.Ready ? 1 : 0;
             }
         }
-        OpacityAnimator { id: fade; target: img; from: 0; to: 1; duration: Theme.durMed }
+        OpacityAnimator { id: fade; target: img; from: 0; to: 1; duration: Hx.Theme.durBase }
     }
     // 没有封面时的音符: 图标是 Shape, 每个都要在主线程解析路径; 只在真缺图时异步建, 缓存命中的行一个都不建
     Loader {
         anchors.centerIn: parent
         active: img.status !== Image.Ready
         asynchronous: true
-        sourceComponent: IconButton {
+        sourceComponent: Hx.IconButton {
             size: c.size
             iconSize: Math.max(12, c.size / 2.4)
             enabled: false
             opacity: 0.45
-            path: Theme.icon.note
+            iconName: "music"
         }
     }
 }

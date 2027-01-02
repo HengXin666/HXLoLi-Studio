@@ -1,6 +1,7 @@
 // 新建文章: 选内容类型, 填标题; 不问标题的类型 (日报) 直接建
 import QtQuick
 import QtQuick.Layouts
+import HxUi as Hx
 
 HxPopup {
     id: dlg
@@ -26,15 +27,16 @@ HxPopup {
 
     contentItem: ColumnLayout {
         spacing: 14
-        Text { text: "新建"; color: Theme.text; font.pixelSize: 17; font.bold: true }
-        SettingRow {
-            text: "类型"
-            hint: dlg.current && !dlg.current.askTitle ? "标题自动生成, 同一天只有一篇" : ""
-            PillButton {
+        Text { text: "新建"; color: Hx.Theme.foreground; font.pixelSize: 17; font.bold: true }
+        Hx.SettingRow {
+            Layout.fillWidth: true
+            title: "类型"
+            text: dlg.current && !dlg.current.askTitle ? "标题自动生成, 同一天只有一篇" : ""
+            Hx.Button {
                 id: kindPill
                 text: dlg.current ? dlg.current.label : ""
-                icon: Theme.icon.expand
-                size: 28
+                iconName: "chevron-down"
+                size: "sm"
                 onClicked: kindMenu.opened ? kindMenu.close() : kindMenu.open()
                 OptionMenu {
                     id: kindMenu
@@ -58,10 +60,10 @@ HxPopup {
             Layout.topMargin: 4
             spacing: 10
             Item { Layout.fillWidth: true }
-            PillButton { text: "取消"; onClicked: dlg.close() }
-            PillButton {
+            Hx.Button { text: "取消"; onClicked: dlg.close() }
+            Hx.Button {
                 text: "新建"
-                kind: "accent"
+                kind: "primary"
                 enabled: !!dlg.current && (!dlg.current.askTitle || title.text.trim() !== "")
                 onClicked: dlg.accept()
             }

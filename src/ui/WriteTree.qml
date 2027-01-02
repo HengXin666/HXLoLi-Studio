@@ -4,6 +4,7 @@
 // 悬停图片在右侧出缩略图; 改名后按 VSCode 的 markdown.updateLinksOnFileMove 问要不要改链接
 import QtQuick
 import QtQuick.Controls.Basic
+import HxUi as Hx
 
 ListView {
     id: tree
@@ -187,7 +188,7 @@ ListView {
         onPicked: i => chosen = tree.actions[i]
         onClosed: if (chosen !== "") { const a = chosen; chosen = ""; tree.run(a); }
     }
-    ConfirmDialog {
+    Hx.ConfirmDialog {
         id: confirm
         property string rel: ""
         function ask(r, dir) {
@@ -198,16 +199,16 @@ ListView {
         }
         confirmText: "移到回收站"
         danger: true
-        onConfirmed: { writer.removeEntry(rel); tree.refreshAround(""); }
+        onAccepted: { writer.removeEntry(rel); tree.refreshAround(""); }
     }
 
-    ConfirmDialog {
+    Hx.ConfirmDialog {
         id: relinkAsk
         property string from: ""
         property string to: ""
         title: "更新 Markdown 链接?"
         confirmText: "更新链接"
-        onConfirmed: writer.relink(from, to)
+        onAccepted: writer.relink(from, to)
     }
 
     delegate: NavItem {
@@ -231,11 +232,11 @@ ListView {
         selected: !dir && rel === tree.active
         editing: renaming
         editText: draft
-        fillSelected: tree.vsColor("list.activeSelectionBackground", Theme.accentSoft)
-        fillHover: tree.vsColor("list.hoverBackground", Theme.surface1)
-        ink: mark !== "" ? markColor : tree.vsColor("sideBar.foreground", Theme.textDim)
-        inkHover: mark !== "" ? markColor : tree.vsColor("list.hoverForeground", Theme.text)
-        inkSelected: mark !== "" ? markColor : tree.vsColor("list.activeSelectionForeground", Theme.accent)
+        fillSelected: tree.vsColor("list.activeSelectionBackground", Hx.Theme.brandSoft)
+        fillHover: tree.vsColor("list.hoverBackground", Hx.Theme.hover)
+        ink: mark !== "" ? markColor : tree.vsColor("sideBar.foreground", Hx.Theme.mutedForeground)
+        inkHover: mark !== "" ? markColor : tree.vsColor("list.hoverForeground", Hx.Theme.foreground)
+        inkSelected: mark !== "" ? markColor : tree.vsColor("list.activeSelectionForeground", Hx.Theme.brand)
         badge: mark === "" || mark === "I" ? "" : dir ? "●" : mark
         badgeColor: markColor
         onHoveredChanged: if (!dir && tree.isImage(name)) tree.hoverRow(item, rel, hovered)
@@ -257,7 +258,7 @@ ListView {
         anchors.centerIn: parent
         visible: tree.count === 0
         text: writer.hasRepo ? "这里没有文档" : "还没选博客仓库"
-        color: tree.vsColor("sideBar.foreground", Theme.textFaint)
+        color: tree.vsColor("sideBar.foreground", Hx.Theme.textFaint)
         font.pixelSize: 12
     }
 }

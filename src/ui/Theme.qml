@@ -1,48 +1,9 @@
-// 过渡垫片: 旧的令牌名指向 HX-UI-Qt 的 Hx.Theme (暗色, 品牌粉), 自身不放色值; 各批迁移把用处改成直接读 Hx.Theme 后删掉
+// 过渡垫片: 颜色, 字体, 圆角与动效令牌已全部改读 Hx.Theme (跟系统明暗); 这里只剩 PathSvg 画的 Material 图标路径,
+// 按钮与侧栏已用 Hx.Icon 的 Lucide 名字, 剩下的 (写作页标签, 发布进度, 封面占位) 换成 Hx.Icon 后删掉本文件
 pragma Singleton
 import QtQuick
-import HxUi as Hx
 
 QtObject {
-    readonly property color bg: Hx.Theme.background
-    readonly property color surface0: Hx.Theme.card
-    readonly property color surface1: Hx.Theme.hover
-    readonly property color surface2: Hx.Theme.pressed
-    readonly property color border: Hx.Theme.border
-    readonly property color borderStrong: Hx.Theme.borderStrong
-    readonly property color text: Hx.Theme.foreground
-    readonly property color textDim: Hx.Theme.mutedForeground
-    readonly property color textFaint: Hx.Theme.textFaint
-    readonly property color accent: Hx.Theme.brand
-    readonly property color accentDark: Hx.Theme.brandHover
-    readonly property color accentSoft: Hx.Theme.brandSoft
-    readonly property color gold: Hx.Theme.warning
-    readonly property color imouto: Hx.Theme.info
-    readonly property color danger: Hx.Theme.destructive
-    readonly property color ok: Hx.Theme.success
-    // 浮层 (菜单, 提示, 通知) 的不透明底
-    readonly property color popupBg: Hx.Theme.popover
-    readonly property color popupHover: Hx.Theme.popoverHover
-    readonly property color popupOn: Hx.Theme.pressed
-    readonly property color inkOnAccent: Hx.Theme.brandForeground
-    // hxui::init 选的界面字体
-    readonly property string fontFamily: Hx.Theme.fontSans
-    readonly property int radiusSm: Hx.Theme.radiusSm
-    readonly property int radiusMd: Hx.Theme.radiusLg
-    readonly property int radiusLg: Hx.Theme.radiusXl
-    // 减弱动效下为 0
-    readonly property int dur: Hx.Theme.durFast
-    readonly property int durMed: Hx.Theme.durBase
-    // 贝塞尔曲线, 配 easing.type: Easing.BezierSpline
-    readonly property var easeOut: Hx.Theme.easeOut
-    readonly property var easeInOut: Hx.Theme.easeInOut
-
-    // Studio 只有暗色, 品牌色是博客粉
-    Component.onCompleted: {
-        Hx.Theme.mode = "dark";
-        Hx.Theme.brandOverride = "#ff88ff";
-    }
-
     // Material 图标路径 (24 格)
     readonly property var icon: ({
         play: "M8 5v14l11-7z",

@@ -1,5 +1,6 @@
 // 简单的悬停提示: 延迟出现, 画在父项上方
 import QtQuick
+import HxUi as Hx
 
 Rectangle {
     id: tip
@@ -11,7 +12,7 @@ Rectangle {
     z: 100
     radius: 6
     color: "#2a2530"
-    border.color: Theme.border
+    border.color: Hx.Theme.border
     width: label.implicitWidth + 16
     height: label.implicitHeight + 8
     x: (parent.width - width) / 2
@@ -20,7 +21,7 @@ Rectangle {
     Text {
         id: label
         anchors.centerIn: parent
-        color: Theme.text
+        color: Hx.Theme.foreground
         font.pixelSize: 12
     }
 

@@ -1,10 +1,11 @@
 // 近 30 秒的折线图: values 每秒一个点, 只在数据变化时重画
 import QtQuick
+import HxUi as Hx
 
 Canvas {
     id: cv
     property var values: []
-    property color stroke: Theme.accent
+    property color stroke: Hx.Theme.brand
     property real maxValue: 0 // 0 表示按数据自动
     implicitHeight: 64
     onValuesChanged: requestPaint()

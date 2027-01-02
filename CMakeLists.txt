@@ -23,8 +23,9 @@ find_package(KF6StatusNotifierItem 6 REQUIRED)
 include(FetchContent)
 FetchContent_Declare(HxUiQt
     GIT_REPOSITORY https://github.com/HengXin666/HX-UI-Qt.git
-    GIT_TAG        v0.3.4
-    GIT_SHALLOW    TRUE)
+    # TODO(pin): feat/modern-ui (HX-UI-Qt #60) 的提交, 发版后换成 tag 并恢复 GIT_SHALLOW TRUE
+    GIT_TAG        f9fa25518d250596bcd6c1f93836908fa0960f3a
+    GIT_SHALLOW    FALSE)
 FetchContent_MakeAvailable(HxUiQt)
 
 add_library(hxdl_output STATIC
@@ -194,16 +195,13 @@ qt_add_qml_module(hxloli-studio
     QML_FILES
         src/ui/Main.qml
         src/ui/Theme.qml
-        src/ui/IconButton.qml
         src/ui/ThinSlider.qml
         src/ui/ToolTipLite.qml
         src/ui/AboutDialog.qml
-        src/ui/TitleBar.qml
         src/ui/TrackRow.qml
         src/ui/NowPlaying.qml
         src/ui/NavItem.qml
         src/ui/Cover.qml
-        src/ui/Badge.qml
         src/ui/PlayerBar.qml
         src/ui/PerfPage.qml
         src/ui/Sparkline.qml
@@ -211,14 +209,8 @@ qt_add_qml_module(hxloli-studio
         src/ui/OptionMenu.qml
         src/ui/MarqueeText.qml
         src/ui/UpdateStatus.qml
-        src/ui/PillButton.qml
-        src/ui/ToggleSwitch.qml
-        src/ui/SettingCard.qml
-        src/ui/SettingRow.qml
-        src/ui/SettingToggle.qml
         src/ui/FieldBox.qml
         src/ui/HxPopup.qml
-        src/ui/Toast.qml
         src/ui/WritePage.qml
         src/ui/WriteTree.qml
         src/ui/ImageHoverCard.qml
@@ -226,11 +218,10 @@ qt_add_qml_module(hxloli-studio
         src/ui/MiniPlayer.qml
         src/ui/WriterSettings.qml
         src/ui/NewPostDialog.qml
-        src/ui/ConfirmDialog.qml
         src/ui/PublishDialog.qml
         src/ui/PerfScript.qml
         src/ui/NavPane.qml
-        src/ui/SlideToggle.qml
+        src/ui/LibraryPage.qml
         ${HXDL_WRITER_QML}
     # 让 qmlcachegen 与 qmllint 认得 import HxUi
     IMPORT_PATH ${hxuiqt_BINARY_DIR}/qml

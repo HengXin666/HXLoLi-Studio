@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Shapes
+import HxUi as Hx
 
 HxPopup {
     id: dlg
@@ -14,11 +15,11 @@ HxPopup {
 
     // 按阶段状态取图标与颜色
     readonly property var marks: ({
-        todo: { icon: Theme.icon.pending, color: Theme.textFaint },
-        run: { icon: Theme.icon.sync, color: Theme.accent },
-        ok: { icon: Theme.icon.check, color: Theme.ok },
-        skip: { icon: Theme.icon.dash, color: Theme.textFaint },
-        fail: { icon: Theme.icon.error, color: Theme.danger }
+        todo: { icon: Theme.icon.pending, color: Hx.Theme.textFaint },
+        run: { icon: Theme.icon.sync, color: Hx.Theme.brand },
+        ok: { icon: Theme.icon.check, color: Hx.Theme.success },
+        skip: { icon: Theme.icon.dash, color: Hx.Theme.textFaint },
+        fail: { icon: Theme.icon.error, color: Hx.Theme.destructive }
     })
 
     onAboutToShow: started = running
@@ -31,11 +32,11 @@ HxPopup {
         spacing: 12
         RowLayout {
             spacing: 8
-            Text { text: "发布"; color: Theme.text; font.pixelSize: 17; font.bold: true }
+            Text { text: "发布"; color: Hx.Theme.foreground; font.pixelSize: 17; font.bold: true }
             Text {
                 Layout.fillWidth: true
                 text: writer.doc.active || ""
-                color: Theme.textFaint
+                color: Hx.Theme.textFaint
                 font.pixelSize: 12
                 elide: Text.ElideMiddle
             }
@@ -47,7 +48,7 @@ HxPopup {
                 : dlg.st.phase === "done" ? (dlg.st.dryRun ? "试运行完成, 没有推送也没有开 PR" : "完成")
                 : dlg.st.phase === "failed" ? dlg.st.error || "失败"
                 : writer.mergeHint
-            color: dlg.st.phase === "failed" && dlg.started ? Theme.danger : Theme.textDim
+            color: dlg.st.phase === "failed" && dlg.started ? Hx.Theme.destructive : Hx.Theme.mutedForeground
             font.pixelSize: 12
         }
 
@@ -80,7 +81,7 @@ HxPopup {
                     Text {
                         Layout.fillWidth: true
                         text: stage.modelData.label
-                        color: stage.modelData.status === "todo" || stage.modelData.status === "skip" ? Theme.textFaint : stage.mark.color === Theme.textFaint ? Theme.text : stage.mark.color
+                        color: stage.modelData.status === "todo" || stage.modelData.status === "skip" ? Hx.Theme.textFaint : stage.mark.color === Hx.Theme.textFaint ? Hx.Theme.foreground : stage.mark.color
                         font.pixelSize: 13
                         elide: Text.ElideRight
                     }
@@ -92,17 +93,17 @@ HxPopup {
         RowLayout {
             visible: dlg.started && (!!dlg.st.prUrl || !!dlg.st.liveUrl)
             spacing: 8
-            PillButton {
+            Hx.Button {
                 visible: !!dlg.st.prUrl
-                size: 28
-                icon: Theme.icon.external
+                size: "sm"
+                iconName: "external-link"
                 text: "PR"
                 onClicked: Qt.openUrlExternally(dlg.st.prUrl)
             }
-            PillButton {
+            Hx.Button {
                 visible: !!dlg.st.liveUrl
-                size: 28
-                icon: Theme.icon.globe
+                size: "sm"
+                iconName: "globe"
                 text: dlg.st.phase === "done" && !dlg.st.dryRun ? "线上页面" : "上线后的地址"
                 tip: dlg.st.liveUrl || ""
                 onClicked: Qt.openUrlExternally(dlg.st.liveUrl)
@@ -114,9 +115,9 @@ HxPopup {
             visible: dlg.started
             Layout.fillWidth: true
             Layout.preferredHeight: 200
-            radius: Theme.radiusMd
-            color: Theme.bg
-            border.color: Theme.border
+            radius: Hx.Theme.radiusLg
+            color: Hx.Theme.background
+            border.color: Hx.Theme.border
             ScrollView {
                 id: logView
                 anchors.fill: parent
@@ -125,12 +126,12 @@ HxPopup {
                 TextArea {
                     readOnly: true
                     text: dlg.st.log || ""
-                    color: Theme.textDim
+                    color: Hx.Theme.mutedForeground
                     font.pixelSize: 12
                     wrapMode: TextEdit.Wrap
                     selectByMouse: true
-                    selectionColor: Theme.accentSoft
-                    selectedTextColor: Theme.text
+                    selectionColor: Hx.Theme.brandSoft
+                    selectedTextColor: Hx.Theme.foreground
                     background: null
                     padding: 0
                     onTextChanged: cursorPosition = length
@@ -142,14 +143,14 @@ HxPopup {
             Layout.fillWidth: true
             Layout.topMargin: 4
             spacing: 10
-            ToggleSwitch { checked: dlg.dryRun; enabled: !dlg.running; onToggled: on => dlg.dryRun = on }
-            Text { text: "试运行 (不推送, 不开 PR)"; color: Theme.textDim; font.pixelSize: 12; Layout.fillWidth: true }
-            PillButton { visible: dlg.running; text: "取消发布"; onClicked: writer.cancelPublish() }
-            PillButton { text: "关闭"; onClicked: dlg.close() }
-            PillButton {
+            Hx.ToggleSwitch { checked: dlg.dryRun; enabled: !dlg.running; onToggled: dlg.dryRun = checked }
+            Text { text: "试运行 (不推送, 不开 PR)"; color: Hx.Theme.mutedForeground; font.pixelSize: 12; Layout.fillWidth: true }
+            Hx.Button { visible: dlg.running; text: "取消发布"; onClicked: writer.cancelPublish() }
+            Hx.Button { text: "关闭"; onClicked: dlg.close() }
+            Hx.Button {
                 text: dlg.started && !dlg.running ? "再发布一次" : "开始发布"
-                kind: "accent"
-                icon: Theme.icon.publish
+                kind: "primary"
+                iconName: "send"
                 enabled: !dlg.running && !!writer.doc.active
                 onClicked: dlg.go()
             }

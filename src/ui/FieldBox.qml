@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import HxUi as Hx
 
 Rectangle {
     id: box
@@ -15,9 +16,9 @@ Rectangle {
     implicitWidth: 220
     implicitHeight: 36
     radius: height / 2
-    color: Theme.surface1
-    border.color: field.activeFocus ? Theme.accent : Theme.border
-    Behavior on border.color { ColorAnimation { duration: Theme.dur } }
+    color: Hx.Theme.hover
+    border.color: field.activeFocus ? Hx.Theme.brand : Hx.Theme.border
+    Behavior on border.color { ColorAnimation { duration: Hx.Theme.durFast } }
 
     function focusField() { field.forceActiveFocus(); field.selectAll(); }
 
@@ -25,14 +26,14 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: box.icon !== "" ? 10 : 14
         anchors.rightMargin: 12
-        IconButton { visible: box.icon !== ""; size: 20; iconSize: 16; path: box.icon; enabled: false; opacity: 0.6 }
+        Hx.IconButton { visible: box.icon !== ""; size: 20; iconSize: 16; iconName: box.icon; enabled: false; opacity: 0.6 }
         TextField {
             id: field
             Layout.fillWidth: true
-            placeholderTextColor: Theme.textFaint
-            color: Theme.text
-            selectionColor: Theme.accentSoft
-            selectedTextColor: Theme.text
+            placeholderTextColor: Hx.Theme.textFaint
+            color: Hx.Theme.foreground
+            selectionColor: Hx.Theme.brandSoft
+            selectedTextColor: Hx.Theme.foreground
             font.pixelSize: 13
             background: null
             onAccepted: box.accepted()

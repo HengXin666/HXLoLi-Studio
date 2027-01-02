@@ -2,6 +2,7 @@
 // 写作页里多一个收成迷你播放器的按钮
 import QtQuick
 import QtQuick.Layouts
+import HxUi as Hx
 
 Item {
     id: pb
@@ -48,7 +49,7 @@ Item {
                     id: title
                     Layout.fillWidth: true
                     text: player.title
-                    color: Theme.text
+                    color: Hx.Theme.foreground
                     font.pixelSize: 15
                     font.bold: true
                     // 悬停时滚; 换歌后先滚 10 秒让人看全
@@ -63,7 +64,7 @@ Item {
                                                  : app.lyricsPhase === "loading" ? "歌词加载中…"
                                                  : app.lyricsPhase === "error" ? "歌词加载失败" : ""
                     text: note !== "" ? note : player.artist
-                    color: note !== "" ? Theme.gold : Theme.textDim
+                    color: note !== "" ? Hx.Theme.warning : Hx.Theme.mutedForeground
                     font.pixelSize: 12
                     elide: Text.ElideRight
                 }
@@ -76,24 +77,24 @@ Item {
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 10
-                IconButton {
-                    path: [Theme.icon.repeat, Theme.icon.repeatOne, Theme.icon.shuffle][player.mode]
+                Hx.IconButton {
+                    iconName: ["repeat", "repeat-1", "shuffle"][player.mode]
                     tip: ["列表循环", "单曲循环", "随机播放"][player.mode]
                     active: player.mode !== 0
                     onClicked: player.cycleMode()
                 }
-                IconButton { path: Theme.icon.prev; tip: "上一首"; onClicked: player.prev() }
-                IconButton {
+                Hx.IconButton { iconName: "skip-back"; tip: "上一首"; onClicked: player.prev() }
+                Hx.IconButton {
                     size: 46
                     iconSize: 24
-                    filled: true
-                    path: player.playing ? Theme.icon.pause : Theme.icon.play
+                    kind: "filled"
+                    iconName: player.playing ? "pause" : "play"
                     tip: player.playing ? "暂停" : "播放"
                     onClicked: player.toggle()
                 }
-                IconButton { path: Theme.icon.next; tip: "下一首"; onClicked: player.next() }
-                IconButton {
-                    path: Theme.icon.lyrics
+                Hx.IconButton { iconName: "skip-forward"; tip: "下一首"; onClicked: player.next() }
+                Hx.IconButton {
+                    iconName: "captions"
                     tip: player.lyricLabels.length > 1 ? "切换歌词: " + player.lyricLabels[player.lyricIndex] : "只有一份歌词"
                     enabled: player.lyricLabels.length > 1
                     onClicked: player.cycleLyric()
@@ -102,7 +103,7 @@ Item {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: pb.fmt(seek.pressed ? seek.value : player.position) + " / " + pb.fmt(player.duration)
-                color: Theme.textFaint
+                color: Hx.Theme.textFaint
                 font.pixelSize: 11
                 font.features: { "tnum": 1 }
             }
@@ -112,37 +113,37 @@ Item {
             Layout.preferredWidth: 280
             spacing: 4
             Item { Layout.fillWidth: true }
-            Badge {
+            Hx.Badge {
                 visible: player.lyricIndex >= 0
                 text: player.lyricIndex >= 0 ? player.lyricLabels[player.lyricIndex] : ""
-                tint: Theme.textDim
+                tone: "neutral"
             }
-            IconButton {
-                path: Theme.icon.desktop
+            Hx.IconButton {
+                iconName: "monitor"
                 tip: app.overlayShown ? "隐藏桌面歌词" : "显示桌面歌词"
                 active: app.overlayShown
                 onClicked: app.overlayShown = !app.overlayShown
             }
-            IconButton {
-                path: Theme.icon.lock
+            Hx.IconButton {
+                iconName: "lock"
                 tip: app.locked ? "桌面歌词已锁定, 点击解锁" : "锁定桌面歌词 (点击穿透)"
                 active: app.locked
                 enabled: app.overlayShown
                 onClicked: app.locked = !app.locked
             }
-            IconButton { path: Theme.icon.volume; size: 30; iconSize: 18; tip: Math.round(player.volume * 100) + "%"; onClicked: player.volume = player.volume > 0 ? 0 : 0.8 }
+            Hx.IconButton { iconName: "volume-2"; size: 30; iconSize: 18; tip: Math.round(player.volume * 100) + "%"; onClicked: player.volume = player.volume > 0 ? 0 : 0.8 }
             ThinSlider {
                 Layout.preferredWidth: 90
                 from: 0
                 to: 1
                 value: player.volume
-                fill: Theme.textDim
+                fill: Hx.Theme.mutedForeground
                 onMoved: player.volume = value
             }
-            IconButton {
+            Hx.IconButton {
                 visible: pb.collapsible
                 Layout.leftMargin: 6
-                path: Theme.icon.miniPlayer
+                iconName: "picture-in-picture-2"
                 iconSize: 18
                 tip: "收成左下角的迷你播放器"
                 onClicked: pb.collapse()

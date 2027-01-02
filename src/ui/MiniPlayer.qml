@@ -1,6 +1,7 @@
 // 写作页左下角的迷你播放器: 顶边进度, 封面与歌名, 时间与上一首 / 播放 / 下一首; 可展开回完整播放条或隐藏
 import QtQuick
 import QtQuick.Layouts
+import HxUi as Hx
 
 Item {
     id: mp
@@ -8,7 +9,7 @@ Item {
     signal hide()
     implicitHeight: 104
 
-    Rectangle { width: parent.width; height: 1; color: Theme.border }
+    Rectangle { width: parent.width; height: 1; color: Hx.Theme.border }
 
     ThinSlider {
         id: seek
@@ -41,7 +42,7 @@ Item {
                 MarqueeText {
                     Layout.fillWidth: true
                     text: player.current >= 0 ? player.title : "没有在放"
-                    color: Theme.text
+                    color: Hx.Theme.foreground
                     font.pixelSize: 13
                     font.bold: true
                     running: titleHover.hovered
@@ -50,13 +51,13 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     text: player.artist
-                    color: Theme.textDim
+                    color: Hx.Theme.mutedForeground
                     font.pixelSize: 11
                     elide: Text.ElideRight
                 }
             }
-            IconButton { size: 24; iconSize: 16; rotation: 180; path: Theme.icon.expand; tip: "展开成完整播放条"; onClicked: mp.expand() }
-            IconButton { size: 24; iconSize: 12; path: Theme.icon.close; tip: "隐藏播放器 (更多菜单里可恢复)"; onClicked: mp.hide() }
+            Hx.IconButton { size: 24; iconSize: 16; rotation: 180; iconName: "chevron-down"; tip: "展开成完整播放条"; onClicked: mp.expand() }
+            Hx.IconButton { size: 24; iconSize: 12; iconName: "x"; tip: "隐藏播放器 (更多菜单里可恢复)"; onClicked: mp.hide() }
         }
 
         RowLayout {
@@ -65,7 +66,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: fmt(seek.pressed ? seek.value : player.position) + " / " + fmt(player.duration)
-                color: Theme.textFaint
+                color: Hx.Theme.textFaint
                 font.pixelSize: 11
                 font.features: { "tnum": 1 }
                 function fmt(ms) {
@@ -74,16 +75,16 @@ Item {
                     return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
                 }
             }
-            IconButton { size: 30; iconSize: 18; path: Theme.icon.prev; tip: "上一首"; onClicked: player.prev() }
-            IconButton {
+            Hx.IconButton { size: 30; iconSize: 18; iconName: "skip-back"; tip: "上一首"; onClicked: player.prev() }
+            Hx.IconButton {
                 size: 34
                 iconSize: 18
-                filled: true
-                path: player.playing ? Theme.icon.pause : Theme.icon.play
+                kind: "filled"
+                iconName: player.playing ? "pause" : "play"
                 tip: player.playing ? "暂停" : "播放"
                 onClicked: player.toggle()
             }
-            IconButton { size: 30; iconSize: 18; path: Theme.icon.next; tip: "下一首"; onClicked: player.next() }
+            Hx.IconButton { size: 30; iconSize: 18; iconName: "skip-forward"; tip: "下一首"; onClicked: player.next() }
         }
     }
 }

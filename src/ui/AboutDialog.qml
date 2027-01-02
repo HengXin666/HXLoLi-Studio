@@ -1,6 +1,7 @@
 // 关于: 版本, 说明, 相关仓库与博客的链接
 import QtQuick
 import QtQuick.Layouts
+import HxUi as Hx
 
 HxPopup {
     id: about
@@ -27,19 +28,19 @@ HxPopup {
             }
             ColumnLayout {
                 spacing: 2
-                Text { text: Qt.application.displayName; color: Theme.text; font.pixelSize: 20; font.bold: true }
-                Text { text: "版本 " + app.version; color: Theme.textFaint; font.pixelSize: 12 }
+                Text { text: Qt.application.displayName; color: Hx.Theme.foreground; font.pixelSize: 20; font.bold: true }
+                Text { text: "版本 " + app.version; color: Hx.Theme.textFaint; font.pixelSize: 12 }
             }
         }
         Text {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             text: "写博客日报与文章, 实时预览, 一键发布; 播放博客曲库与本地歌曲; 桌面歌词用与博客同一份 libass 渲染, 钉在选定的显示器上, 透明置顶, 锁定后点击穿透."
-            color: Theme.textDim
+            color: Hx.Theme.mutedForeground
             font.pixelSize: 13
             lineHeight: 1.3
         }
-        Rectangle { Layout.fillWidth: true; height: 1; color: Theme.border }
+        Rectangle { Layout.fillWidth: true; height: 1; color: Hx.Theme.border }
         Repeater {
             model: about.links
             delegate: Rectangle {
@@ -47,8 +48,8 @@ HxPopup {
                 required property var modelData
                 Layout.fillWidth: true
                 height: 46
-                radius: Theme.radiusMd
-                color: linkArea.containsMouse ? Theme.surface1 : "transparent"
+                radius: Hx.Theme.radiusLg
+                color: linkArea.containsMouse ? Hx.Theme.hover : "transparent"
                 // 文字靠左, 外链图标钉在右边并垂直居中: 每行图标在同一列
                 Column {
                     anchors.left: parent.left
@@ -57,10 +58,10 @@ HxPopup {
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 1
-                    Text { text: link.modelData.t; color: linkArea.containsMouse ? Theme.accent : Theme.text; font.pixelSize: 14 }
-                    Text { text: link.modelData.d; color: Theme.textFaint; font.pixelSize: 11 }
+                    Text { text: link.modelData.t; color: linkArea.containsMouse ? Hx.Theme.brand : Hx.Theme.foreground; font.pixelSize: 14 }
+                    Text { text: link.modelData.d; color: Hx.Theme.textFaint; font.pixelSize: 11 }
                 }
-                IconButton {
+                Hx.IconButton {
                     id: arrow
                     anchors.right: parent.right
                     anchors.rightMargin: 12
@@ -69,7 +70,7 @@ HxPopup {
                     iconSize: 16
                     enabled: false
                     opacity: linkArea.containsMouse ? 1 : 0.5
-                    path: Theme.icon.external
+                    iconName: "external-link"
                 }
                 MouseArea {
                     id: linkArea

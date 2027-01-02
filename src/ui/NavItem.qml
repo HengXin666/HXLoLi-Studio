@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
+import HxUi as Hx
 
 Rectangle {
     id: nav
@@ -19,12 +20,12 @@ Rectangle {
     property string badge: ""     // 文件树的 Git 状态字母, 文件夹是圆点
     property color badgeColor: ink
     // 文件树按 VSCode 主题换色, 侧栏用默认的主窗口配色
-    property color fillSelected: Theme.accentSoft
-    property color fillHover: Theme.surface1
-    property color ink: Theme.textDim
-    property color inkHover: Theme.text
-    property color inkSelected: Theme.accent
-    property color bar: Theme.accent
+    property color fillSelected: Hx.Theme.brandSoft
+    property color fillHover: Hx.Theme.hover
+    property color ink: Hx.Theme.mutedForeground
+    property color inkHover: Hx.Theme.foreground
+    property color inkSelected: Hx.Theme.brand
+    property color bar: Hx.Theme.brand
     readonly property bool hovered: area.containsMouse
     signal clicked()
     signal menuRequested(real x, real y)
@@ -33,9 +34,9 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: showCover ? 44 : dense ? 30 : 36
-    radius: Theme.radiusSm
+    radius: Hx.Theme.radiusSm
     color: selected ? fillSelected : (area.containsMouse || editing ? fillHover : "transparent")
-    Behavior on color { ColorAnimation { duration: Theme.dur } }
+    Behavior on color { ColorAnimation { duration: Hx.Theme.durFast } }
 
     // 选中时左侧的主色竖条
     Rectangle {
@@ -45,7 +46,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         color: nav.bar
-        Behavior on height { NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: Hx.Theme.durFast; easing.type: Easing.OutCubic } }
     }
 
     RowLayout {
@@ -89,7 +90,7 @@ Rectangle {
             color: nav.selected ? nav.inkSelected : (area.containsMouse ? nav.inkHover : nav.ink)
             font.pixelSize: 13
             elide: Text.ElideRight
-            Behavior on color { ColorAnimation { duration: Theme.dur } }
+            Behavior on color { ColorAnimation { duration: Hx.Theme.durFast } }
         }
         FieldBox {
             id: editor
@@ -111,7 +112,7 @@ Rectangle {
         Text {
             visible: nav.count >= 0
             text: nav.count
-            color: Theme.textFaint
+            color: Hx.Theme.textFaint
             font.pixelSize: 11
         }
     }

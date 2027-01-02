@@ -1,6 +1,7 @@
 // 设置页的更新一行: 当前版本与状态, 下载进度, 按状态给出 检查 / 安装 / 重启 按钮
 import QtQuick
 import QtQuick.Layouts
+import HxUi as Hx
 
 ColumnLayout {
     id: root
@@ -19,27 +20,27 @@ ColumnLayout {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 1
-            Text { text: "当前版本 " + app.version; color: Theme.text; font.pixelSize: 13 }
+            Text { text: "当前版本 " + app.version; color: Hx.Theme.foreground; font.pixelSize: 13 }
             Text {
                 Layout.fillWidth: true
                 text: updater.message
                 visible: text.length > 0
                 wrapMode: Text.Wrap
-                color: root.st === "error" ? Theme.danger : root.st === "available" || root.st === "ready" ? Theme.accent : Theme.textFaint
+                color: root.st === "error" ? Hx.Theme.destructive : root.st === "available" || root.st === "ready" ? Hx.Theme.brand : Hx.Theme.textFaint
                 font.pixelSize: 11
             }
         }
         Text {
             visible: updater.notesUrl !== "" && (root.st === "available" || root.st === "ready")
             text: "更新说明"
-            color: notesArea.containsMouse ? Theme.accent : Theme.textDim
+            color: notesArea.containsMouse ? Hx.Theme.brand : Hx.Theme.mutedForeground
             font.pixelSize: 12
             MouseArea { id: notesArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Qt.openUrlExternally(updater.notesUrl) }
         }
-        PillButton {
+        Hx.Button {
             visible: root.action !== null
-            size: 28
-            kind: "accent"
+            size: "sm"
+            kind: "primary"
             text: root.action ? root.action.t : ""
             onClicked: root.action.f()
         }
@@ -49,7 +50,7 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: 4
         radius: 2
-        color: Theme.surface2
-        Rectangle { width: parent.width * updater.progress; height: parent.height; radius: 2; color: Theme.accent }
+        color: Hx.Theme.pressed
+        Rectangle { width: parent.width * updater.progress; height: parent.height; radius: 2; color: Hx.Theme.brand }
     }
 }

@@ -3,12 +3,13 @@
 import QtQuick
 import QtWebEngine
 import QtWebChannel
+import HxUi as Hx
 
 WebEngineView {
     id: view
     // 与旧写作窗口同名: localStorage 里记着打开的标签与预览宽度
     WebEngineProfilePrototype { id: proto; storageName: "hxloli-studio-write" }
-    backgroundColor: Theme.bg
+    backgroundColor: Hx.Theme.background
     settings.localContentCanAccessFileUrls: true
     settings.localContentCanAccessRemoteUrls: true
     settings.javascriptCanAccessClipboard: true
