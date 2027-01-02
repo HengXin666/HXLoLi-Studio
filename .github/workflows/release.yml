@@ -40,7 +40,7 @@ jobs:
 
       - name: 缓存 fork 依赖
         id: deps
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /opt/hxdl-deps
           key: hxdl-deps-${{ env.OCTOPUS_REV }}-${{ hashFiles('render/deps/build-fork-deps.sh') }}
