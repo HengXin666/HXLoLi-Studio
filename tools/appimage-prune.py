@@ -54,6 +54,9 @@ def main() -> None:
     for p in contexts.glob("*.so"):
         if p.name not in KEEP_INPUTCONTEXTS:
             p.unlink()
+    # 不走 X11: linuxdeploy-plugin-qt 默认也会带 xcb 平台与它的 GL 集成, 删掉
+    (plugins / "platforms" / "libqxcb.so").unlink(missing_ok=True)
+    shutil.rmtree(plugins / "xcbglintegrations", ignore_errors=True)
     # 只用 FFmpeg 后端; GStreamer 插件会拖进 GTK 一套库, 与系统的混用时在 dlopen 里崩
     (plugins / "multimedia" / "libgstreamermediaplugin.so").unlink(missing_ok=True)
     # QtWebEngine 依赖带进来的定位插件用不到; 语言包只留中英

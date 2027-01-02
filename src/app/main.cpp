@@ -9,7 +9,36 @@
 #include <QCoreApplication>
 #include <QIcon>
 #include <QQuickStyle>
+#include <QByteArrayList>
 #include <cstdio>
+
+namespace {
+
+// 输入法 (同 HX-UI-Qt 0.26 画廊的 imenv): Wayland 会话里平台固定为 wayland (设成 xcb 也改回, 绝不走 X11),
+// 输入法先用合成器的 text-input, 再是用户要的模块, 最后是 AppImage 自带的 fcitx5 插件; 已写了 wayland 就不动.
+// QT_IM_MODULES 要 Qt 6.7+, 本程序要 6.10. offscreen 等其它平台不动
+void preferWaylandInput() {
+    const bool waylandSession =
+        !qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY") || qgetenv("XDG_SESSION_TYPE") == "wayland";
+    if (!waylandSession)
+        return;
+    const QByteArray qpa = qgetenv("QT_QPA_PLATFORM").trimmed();
+    if (qpa.isEmpty() || qpa.startsWith("xcb"))
+        qputenv("QT_QPA_PLATFORM", "wayland");
+    else if (!qpa.startsWith("wayland"))
+        return;
+    QByteArrayList already = qgetenv("QT_IM_MODULES").split(';');
+    already.removeAll(QByteArray());
+    if (already.contains("wayland"))
+        return;
+    QByteArrayList list{"wayland"};
+    for (const QByteArray &m : already + QByteArrayList{qgetenv("QT_IM_MODULE").trimmed(), "fcitx"})
+        if (!m.isEmpty() && !list.contains(m))
+            list << m;
+    qputenv("QT_IM_MODULES", list.join(';'));
+}
+
+} // namespace
 
 int main(int argc, char *argv[]) {
     // nohup 启动时 stderr 不是终端, Qt 默认会把日志转给 journald
@@ -47,6 +76,7 @@ int main(int argc, char *argv[]) {
         qputenv("QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES", "1");
     // 主窗口是 HX AppWindow: 侧栏玻璃要带透明通道的默认表面格式, 须在建第一个窗口之前设
     hxui::prepareTranslucency();
+    preferWaylandInput();
     QApplication app(argc, argv);
     QApplication::setApplicationName(hxdl::kAppId);
     QApplication::setApplicationDisplayName(hxdl::kDisplayName);

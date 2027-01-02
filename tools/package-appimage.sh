@@ -53,7 +53,8 @@ export QMAKE=${QMAKE:-qmake6}
 HXUI_QML=$(sed -n 's/^HxUiQt_SOURCE_DIR:STATIC=//p' "$BUILD/CMakeCache.txt")/src/qml
 [ -d "$HXUI_QML" ] || { echo "missing HX-UI-Qt QML sources: $HXUI_QML" >&2; exit 1; }
 export QML_SOURCES_PATHS=$ROOT/src/ui:$HXUI_QML
-export EXTRA_PLATFORM_PLUGINS="libqwayland.so;libqxcb.so"
+# 只带 Wayland 平台: 不走 X11 (输入法见 src/app/main.cpp 的 preferWaylandInput)
+export EXTRA_PLATFORM_PLUGINS="libqwayland.so"
 export EXTRA_QT_MODULES="svg;waylandclient"
 OUTPUT=$BUILD/HXLoLi_Studio-$VERSION-x86_64.AppImage
 export APPIMAGE_EXTRACT_AND_RUN=1
