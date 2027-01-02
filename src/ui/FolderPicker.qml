@@ -6,17 +6,17 @@ import QtQuick.Layouts
 import Qt.labs.folderlistmodel
 import HxUi as Hx
 
-HxPopup {
+Hx.Dialog {
     id: picker
     signal picked(url folder)
 
-    property string title: "添加音乐文件夹"
+    property string heading: "添加音乐文件夹"
     property var places: app.musicPlaces()
-    property string markIcon: Theme.icon.library   // 常用位置里 mark 为真的项用这个图标
+    property string markIcon: "list-music"   // 常用位置里 mark 为真的项用这个 Lucide 图标
     // path => {text, good}; 不给时数这一层的歌
     property var describe: null
 
-    width: Math.min(720, Overlay.overlay ? Overlay.overlay.width - 80 : 720)
+    dialogWidth: 720
     height: Math.min(520, Overlay.overlay ? Overlay.overlay.height - 80 : 520)
     padding: 0
 
@@ -51,7 +51,9 @@ HxPopup {
                       "*.MP3", "*.FLAC", "*.M4A"]
     }
 
-    contentItem: RowLayout {
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.preferredHeight: picker.height
         spacing: 0
         // 常用位置
         Rectangle {
@@ -71,7 +73,7 @@ HxPopup {
                     delegate: NavItem {
                         required property var modelData
                         text: modelData.name
-                        icon: modelData.mark ? picker.markIcon : Theme.icon.folder
+                        icon: modelData.mark ? picker.markIcon : "folder"
                         selected: picker.path === modelData.path
                         onClicked: picker.go(modelData.path)
                     }
@@ -86,7 +88,7 @@ HxPopup {
             Layout.margins: 18
             spacing: 10
 
-            Text { text: picker.title; color: Hx.Theme.foreground; font.pixelSize: 17; font.bold: true }
+            Text { text: picker.heading; color: Hx.Theme.foreground; font.pixelSize: 17; font.bold: true }
 
             // 面包屑
             RowLayout {

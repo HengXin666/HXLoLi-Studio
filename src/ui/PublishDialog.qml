@@ -2,12 +2,11 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import QtQuick.Shapes
 import HxUi as Hx
 
-HxPopup {
+Hx.Dialog {
     id: dlg
-    width: Math.min(640, Overlay.overlay ? Overlay.overlay.width - 80 : 640)
+    dialogWidth: 640
     property bool dryRun: false
     readonly property var st: writer.publishing
     readonly property bool running: st.phase === "running"
@@ -15,11 +14,11 @@ HxPopup {
 
     // 按阶段状态取图标与颜色
     readonly property var marks: ({
-        todo: { icon: Theme.icon.pending, color: Hx.Theme.textFaint },
-        run: { icon: Theme.icon.sync, color: Hx.Theme.brand },
-        ok: { icon: Theme.icon.check, color: Hx.Theme.success },
-        skip: { icon: Theme.icon.dash, color: Hx.Theme.textFaint },
-        fail: { icon: Theme.icon.error, color: Hx.Theme.destructive }
+        todo: { icon: "circle-dot", color: Hx.Theme.textFaint },
+        run: { icon: "loader-circle", color: Hx.Theme.brand },
+        ok: { icon: "circle-check", color: Hx.Theme.success },
+        skip: { icon: "minus", color: Hx.Theme.textFaint },
+        fail: { icon: "circle-x", color: Hx.Theme.destructive }
     })
 
     onAboutToShow: started = running
@@ -28,7 +27,8 @@ HxPopup {
         writer.command({ type: "publish", dryRun: dlg.dryRun });
     }
 
-    contentItem: ColumnLayout {
+    ColumnLayout {
+        Layout.fillWidth: true
         spacing: 12
         RowLayout {
             spacing: 8
@@ -67,17 +67,7 @@ HxPopup {
                     readonly property var mark: dlg.marks[modelData.status] || dlg.marks.todo
                     Layout.fillWidth: true
                     spacing: 8
-                    Shape {
-                        Layout.preferredWidth: 16
-                        Layout.preferredHeight: 16
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            strokeWidth: -1
-                            fillColor: stage.mark.color
-                            scale: Qt.size(16 / 24, 16 / 24)
-                            PathSvg { path: stage.mark.icon }
-                        }
-                    }
+                    Hx.Icon { name: stage.mark.icon; size: 16; color: stage.mark.color }
                     Text {
                         Layout.fillWidth: true
                         text: stage.modelData.label

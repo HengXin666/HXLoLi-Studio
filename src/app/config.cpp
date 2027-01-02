@@ -53,6 +53,9 @@ OverlayConfig loadConfig() {
     cfg.quality = std::clamp(root.value(QStringLiteral("quality")).toInt(cfg.quality), 0, 2);
     cfg.port = quint16(root.value(QStringLiteral("port")).toInt(cfg.port));
     cfg.shown = root.value(QStringLiteral("shown")).toBool(true);
+    const QString mode = root.value(QStringLiteral("themeMode")).toString();
+    if (mode == QLatin1String("light") || mode == QLatin1String("dark"))
+        cfg.themeMode = mode;
     cfg.maxFps = std::clamp(root.value(QStringLiteral("maxFps")).toInt(cfg.maxFps), 1, 120);
     const QJsonObject pin = root.value(QStringLiteral("pinned")).toObject();
     if (!pin.isEmpty()) {
@@ -82,6 +85,7 @@ bool saveConfig(const OverlayConfig &cfg) {
         {QStringLiteral("port"), cfg.port},
         {QStringLiteral("maxFps"), cfg.maxFps},
         {QStringLiteral("shown"), cfg.shown},
+        {QStringLiteral("themeMode"), cfg.themeMode},
     };
     if (cfg.pinned) {
         const auto &p = *cfg.pinned;

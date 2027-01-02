@@ -28,6 +28,7 @@ struct OverlayConfig {
     quint16 port = 47821;      // 博客连接的 ws://127.0.0.1:<port>
     int maxFps = 24;           // 动画帧上限, 与博客 Worker 的 targetFps 相同
     bool shown = true;         // 桌面歌词显示与否 (托盘与浮层上的隐藏键)
+    QString themeMode = QStringLiteral("system"); // 主窗口明暗: system 跟系统, light, dark
 };
 
 QString configPath();

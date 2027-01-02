@@ -23,9 +23,8 @@ find_package(KF6StatusNotifierItem 6 REQUIRED)
 include(FetchContent)
 FetchContent_Declare(HxUiQt
     GIT_REPOSITORY https://github.com/HengXin666/HX-UI-Qt.git
-    # TODO(pin): feat/modern-ui (HX-UI-Qt #60) 的提交, 发版后换成 tag 并恢复 GIT_SHALLOW TRUE
-    GIT_TAG        f9fa25518d250596bcd6c1f93836908fa0960f3a
-    GIT_SHALLOW    FALSE)
+    GIT_TAG        v0.25.0
+    GIT_SHALLOW    TRUE)
 FetchContent_MakeAvailable(HxUiQt)
 
 add_library(hxdl_output STATIC
@@ -188,15 +187,11 @@ if(HXDL_WRITER)
 endif()
 
 # 主窗口 (QML), 资源前缀 qrc:/qt/qml/HxMusic/
-set_source_files_properties(src/ui/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(hxloli-studio
     URI HxMusic
     VERSION 1.0
     QML_FILES
         src/ui/Main.qml
-        src/ui/Theme.qml
-        src/ui/ThinSlider.qml
-        src/ui/ToolTipLite.qml
         src/ui/AboutDialog.qml
         src/ui/TrackRow.qml
         src/ui/NowPlaying.qml
@@ -206,11 +201,8 @@ qt_add_qml_module(hxloli-studio
         src/ui/PerfPage.qml
         src/ui/Sparkline.qml
         src/ui/FolderPicker.qml
-        src/ui/OptionMenu.qml
         src/ui/MarqueeText.qml
         src/ui/UpdateStatus.qml
-        src/ui/FieldBox.qml
-        src/ui/HxPopup.qml
         src/ui/WritePage.qml
         src/ui/WriteTree.qml
         src/ui/ImageHoverCard.qml

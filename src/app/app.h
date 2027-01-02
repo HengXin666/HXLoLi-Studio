@@ -51,6 +51,8 @@ class App : public QObject {
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(bool overlayLayer READ overlayLayer WRITE setOverlayLayer NOTIFY overlayChanged)
     Q_PROPERTY(int renderQuality READ renderQuality WRITE setRenderQuality NOTIFY overlayChanged)
+    // 主窗口明暗 system / light / dark, 存在 config.json
+    Q_PROPERTY(QString themeMode READ themeMode WRITE setThemeMode NOTIFY themeModeChanged)
 public:
     explicit App(AppOptions opt, QObject *parent = nullptr);
     ~App() override;
@@ -81,6 +83,8 @@ public:
     void setOverlayLayer(bool on);
     int renderQuality() const;
     void setRenderQuality(int q);
+    QString themeMode() const;
+    void setThemeMode(const QString &mode);
     void setLocked(bool on);
     QString overlayScreen() const;
     QStringList musicDirs() const;
@@ -100,6 +104,7 @@ signals:
     void libraryStatusChanged();
     void lyricsPhaseChanged();
     void autostartChanged();
+    void themeModeChanged();
     void writerRequested();
 
 private:

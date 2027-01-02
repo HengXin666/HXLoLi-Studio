@@ -4,7 +4,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import QtQuick.Shapes
 import HxUi as Hx
 
 Item {
@@ -226,16 +225,12 @@ Item {
                             anchors.leftMargin: 10
                             anchors.rightMargin: 4
                             spacing: 6
-                            Shape {
+                            Hx.Icon {
+                                name: tab.modelData.image ? "image" : "file-text"
+                                size: 14
+                                color: tab.on ? Hx.Theme.brand : Hx.Theme.textFaint
                                 Layout.preferredWidth: 14
                                 Layout.preferredHeight: 14
-                                preferredRendererType: Shape.CurveRenderer
-                                ShapePath {
-                                    strokeWidth: -1
-                                    fillColor: tab.on ? Hx.Theme.brand : Hx.Theme.textFaint
-                                    scale: Qt.size(14 / 24, 14 / 24)
-                                    PathSvg { path: tab.modelData.image ? Theme.icon.image : Theme.icon.doc }
-                                }
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -287,12 +282,7 @@ Item {
                         anchors.leftMargin: 12
                         anchors.rightMargin: 6
                         spacing: 8
-                        Shape {
-                            Layout.preferredWidth: 16
-                            Layout.preferredHeight: 16
-                            preferredRendererType: Shape.CurveRenderer
-                            ShapePath { strokeWidth: -1; fillColor: Hx.Theme.warning; scale: Qt.size(16 / 24, 16 / 24); PathSvg { path: Theme.icon.warning } }
-                        }
+                        Hx.Icon { name: "triangle-alert"; size: 16; color: Hx.Theme.warning; Layout.preferredWidth: 16; Layout.preferredHeight: 16 }
                         Text { Layout.fillWidth: true; text: "文件在外部被修改过"; color: Hx.Theme.warning; font.pixelSize: 13 }
                         Hx.Button { size: "sm"; text: "载入磁盘上的版本"; onClicked: writer.command({ type: "reload" }) }
                         Hx.Button { size: "sm"; kind: "soft"; text: "用这里的覆盖"; onClicked: writer.command({ type: "overwrite" }) }
@@ -387,12 +377,7 @@ Item {
         spacing: 4
         onRunningChanged: secs = 0
         Timer { running: ft.running; interval: 1000; repeat: true; onTriggered: ft.secs += 1 }
-        Shape {
-            Layout.preferredWidth: 14
-            Layout.preferredHeight: 14
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath { strokeWidth: -1; fillColor: Hx.Theme.brand; scale: Qt.size(14 / 24, 14 / 24); PathSvg { path: Theme.icon.timer } }
-        }
+        Hx.Icon { name: "timer"; size: 14; color: Hx.Theme.brand; Layout.preferredWidth: 14; Layout.preferredHeight: 14 }
         Text {
             text: String(Math.floor(ft.secs / 60)).padStart(2, "0") + ":" + String(ft.secs % 60).padStart(2, "0")
             color: Hx.Theme.brand

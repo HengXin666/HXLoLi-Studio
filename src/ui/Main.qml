@@ -2,7 +2,7 @@
 // (带封面), 中间由 PageHost 切换曲库, 设置与性能, 写作三页 (淡入并上移, 三页都留着不重建), 底部播放条.
 // 关窗只是隐藏, 托盘里还在; 进写作页时侧栏收起, 标题栏左边换成返回音乐与写作页的工具, 播放条按写作页的选择
 // 留着, 收成文件树下的迷你播放器或隐藏 (离开写作页恢复); 专注模式再收起标题栏与播放条并全屏.
-// 明暗跟系统 (设置页可改), 品牌色是博客粉
+// 明暗默认跟系统 (设置页可改, 存进 config.json), 品牌色是博客粉
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -67,7 +67,10 @@ Hx.AppWindow {
     }
     onPageChanged: if (page !== 2 && focusMode) toggleFocus()
     onNavCollapsedChanged: nav.collapsed = navCollapsed
-    Component.onCompleted: Hx.Theme.brandOverride = "#ff88ff"
+    Component.onCompleted: {
+        Hx.Theme.brandOverride = "#ff88ff";
+        Hx.Theme.mode = app.themeMode; // 设置页选过的明暗 (config.json), 默认跟随系统
+    }
 
     // 写作页里空格, Ctrl+方向键归编辑器
     Shortcut { enabled: win.page !== 2; sequence: "Space"; onActivated: player.toggle() }
@@ -95,9 +98,9 @@ Hx.AppWindow {
     FolderPicker { id: folderPicker; onPicked: folder => app.addMusicDir(folder) }
     FolderPicker {
         id: repoPicker
-        title: "选择博客仓库"
+        heading: "选择博客仓库"
         places: (writer.repo, writer.places())
-        markIcon: Theme.icon.edit
+        markIcon: "square-pen"
         describe: path => writer.describeRepo(path)
         onPicked: folder => writer.setRepo(folder)
     }

@@ -30,7 +30,7 @@ ListView {
     clip: true
     spacing: 1
     boundsBehavior: Flickable.StopAtBounds
-    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+    ScrollBar.vertical: Hx.ScrollBar {}
     model: ListModel { id: rows }
 
     function indexOf(rel) {
@@ -92,13 +92,11 @@ ListView {
     property int target: -1
     readonly property var actions: target < 0 ? [] : rows.get(target).depth === 0 ? ["newFile", "newDir"] : ["newFile", "newDir", "rename", "remove"]
     readonly property var labels: ({ newFile: "新建文件", newDir: "新建文件夹", rename: "重命名", remove: "删除" })
+    readonly property var actionIcons: ({ newFile: "file", newDir: "folder-plus", rename: "pencil", remove: "trash-2" })
 
     function openMenu(i, item, x, y) {
         target = i;
-        const p = item.mapToItem(tree, x, y);
-        menu.x = Math.min(p.x, tree.width - menu.width - 4);
-        menu.y = p.y;
-        menu.open();
+        menu.popup(item, x, y);
     }
     function run(action) {
         const r = rows.get(target);
@@ -177,15 +175,12 @@ ListView {
         }
     }
 
-    OptionMenu {
+    Hx.Menu {
         id: menu
-        width: 148
-        current: -1
-        options: tree.actions.map(a => tree.labels[a])
-        dangerIndex: tree.actions.indexOf("remove")
+        model: tree.actions.map(a => ({ id: a, text: tree.labels[a], icon: tree.actionIcons[a], danger: a === "remove" }))
         // 菜单关上后再动手: 关菜单会把焦点还给之前的控件, 先建的输入框会被抢走焦点
         property string chosen: ""
-        onPicked: i => chosen = tree.actions[i]
+        onTriggered: id => chosen = id
         onClosed: if (chosen !== "") { const a = chosen; chosen = ""; tree.run(a); }
     }
     Hx.ConfirmDialog {
@@ -227,7 +222,7 @@ ListView {
         dense: true
         indent: depth * 14
         text: name
-        icon: dir ? (open ? Theme.icon.folderOpen : Theme.icon.folder) : /\.(md|mdx)$/i.test(name) ? Theme.icon.doc : Theme.icon.image
+        icon: dir ? (open ? "folder-open" : "folder") : /\.(md|mdx)$/i.test(name) ? "file-text" : "image"
         iconSource: writer.look.icons ? writer.fileIcon(name, dir, open, depth === 0) : ""
         selected: !dir && rel === tree.active
         editing: renaming

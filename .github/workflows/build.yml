@@ -31,7 +31,7 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed \
             base-devel git cmake ninja gperf python \
-            qt6-base qt6-declarative qt6-wayland qt6-websockets qt6-multimedia qt6-multimedia-ffmpeg qt6-svg qt6-tools \
+            qt6-base qt6-declarative qt6-wayland qt6-websockets qt6-multimedia qt6-multimedia-ffmpeg qt6-svg qt6-shadertools qt6-tools \
             qt6-webengine qt6-webchannel nodejs npm \
             layer-shell-qt kstatusnotifieritem extra-cmake-modules taglib zlib
 

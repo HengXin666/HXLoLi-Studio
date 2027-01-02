@@ -362,6 +362,17 @@ void App::setRenderQuality(int q) {
     emit overlayChanged();
 }
 
+QString App::themeMode() const {
+    return ctl_->config().themeMode;
+}
+
+void App::setThemeMode(const QString &mode) {
+    const QString before = ctl_->config().themeMode;
+    ctl_->setThemeMode(mode);
+    if (ctl_->config().themeMode != before)
+        emit themeModeChanged();
+}
+
 QString App::overlayScreen() const {
     return ctl_->currentConnector();
 }

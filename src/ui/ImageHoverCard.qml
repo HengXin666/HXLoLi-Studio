@@ -1,4 +1,4 @@
-// 文件树悬停图片时的缩略图卡: 缩略图与 宽 × 高 · 大小, 画在树的右侧; 同 ToolTipLite 延迟出现; 颜色沿用 VSCode 的悬停框
+// 文件树悬停图片时的缩略图卡: 缩略图与 宽 × 高 · 大小, 画在树的右侧; 同 Hx.Tooltip 延迟出现; 颜色沿用 VSCode 的悬停框
 import QtQuick
 import QtQuick.Controls.Basic
 import HxUi as Hx

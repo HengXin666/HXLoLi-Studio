@@ -3,10 +3,9 @@ import QtQuick
 import QtQuick.Layouts
 import HxUi as Hx
 
-HxPopup {
+Hx.Dialog {
     id: about
-    width: 440
-    padding: 28
+    dialogWidth: 440
 
     readonly property var links: [
         { t: "HXLoLi-Studio", d: "本程序的源码", u: "https://github.com/HengXin666/HXLoLi-Studio" },
@@ -16,7 +15,8 @@ HxPopup {
         { t: "Heng_Xin", d: "作者的 GitHub", u: "https://github.com/HengXin666" }
     ]
 
-    contentItem: ColumnLayout {
+    ColumnLayout {
+        Layout.fillWidth: true
         spacing: 14
         RowLayout {
             spacing: 14

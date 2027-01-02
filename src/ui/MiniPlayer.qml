@@ -11,17 +11,20 @@ Item {
 
     Rectangle { width: parent.width; height: 1; color: Hx.Theme.border }
 
-    ThinSlider {
+    Hx.SeekBar {
         id: seek
+        property real pending: 0
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.topMargin: -9
         implicitHeight: 22
-        from: 0
-        to: Math.max(1, player.duration)
-        onPressedChanged: if (!pressed) player.seek(value)
-        Binding on value { when: !seek.pressed; value: player.position }
+        duration: Math.max(1, player.duration)
+        position: player.position
+        step: 5000
+        showTooltip: false
+        onSeekRequested: ms => { pending = ms; if (!pressed) player.seek(ms); }
+        onPressedChanged: if (!pressed) player.seek(pending)
     }
 
     ColumnLayout {
@@ -65,7 +68,7 @@ Item {
             spacing: 4
             Text {
                 Layout.fillWidth: true
-                text: fmt(seek.pressed ? seek.value : player.position) + " / " + fmt(player.duration)
+                text: fmt(seek.shownPosition) + " / " + fmt(player.duration)
                 color: Hx.Theme.textFaint
                 font.pixelSize: 11
                 font.features: { "tnum": 1 }

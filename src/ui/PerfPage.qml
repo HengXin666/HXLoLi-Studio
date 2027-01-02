@@ -106,7 +106,11 @@ Hx.Page {
                     size: "sm"
                     model: ["跟随系统", "浅色", "深色"]
                     currentIndex: ["system", "light", "dark"].indexOf(Hx.Theme.mode)
-                    onActivated: i => Hx.Theme.mode = ["system", "light", "dark"][i]
+                    // 存进 config.json, 下次启动沿用
+                    onActivated: i => {
+                        app.themeMode = ["system", "light", "dark"][i];
+                        Hx.Theme.mode = app.themeMode;
+                    }
                 }
             }
         }

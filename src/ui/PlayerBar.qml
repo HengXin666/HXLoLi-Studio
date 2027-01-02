@@ -16,18 +16,22 @@ Item {
         return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
     }
 
-    ThinSlider {
+    // 进度以毫秒给 SeekBar; 拖动时只显示, 松开才跳 (键盘左右立即跳)
+    Hx.SeekBar {
         id: seek
+        property real pending: 0
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.topMargin: -9   // 线压在播放条顶边, 上下各 9px 都能抓到
         implicitHeight: 22
-        from: 0
-        to: Math.max(1, player.duration)
-        buffer: player.buffering
-        onPressedChanged: if (!pressed) player.seek(value)
-        Binding on value { when: !seek.pressed; value: player.position }
+        duration: Math.max(1, player.duration)
+        position: player.position
+        step: 5000
+        buffered: player.buffering >= 0 ? [{ start: 0, end: player.buffering * duration }] : []
+        formatTime: ms => pb.fmt(ms)
+        onSeekRequested: ms => { pending = ms; if (!pressed) player.seek(ms); }
+        onPressedChanged: if (!pressed) player.seek(pending)
     }
 
     RowLayout {
@@ -102,7 +106,7 @@ Item {
             }
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                text: pb.fmt(seek.pressed ? seek.value : player.position) + " / " + pb.fmt(player.duration)
+                text: pb.fmt(seek.shownPosition) + " / " + pb.fmt(player.duration)
                 color: Hx.Theme.textFaint
                 font.pixelSize: 11
                 font.features: { "tnum": 1 }
@@ -132,13 +136,13 @@ Item {
                 onClicked: app.locked = !app.locked
             }
             Hx.IconButton { iconName: "volume-2"; size: 30; iconSize: 18; tip: Math.round(player.volume * 100) + "%"; onClicked: player.volume = player.volume > 0 ? 0 : 0.8 }
-            ThinSlider {
+            Hx.Slider {
+                id: volume
                 Layout.preferredWidth: 90
                 from: 0
                 to: 1
                 value: player.volume
-                fill: Hx.Theme.mutedForeground
-                onMoved: player.volume = value
+                onMoved: player.volume = volume.value
             }
             Hx.IconButton {
                 visible: pb.collapsible
